@@ -74,6 +74,8 @@ tools/cloudflare_token.txt
 
 # Cơ sở dữ liệu SQLite & File tạm runtime (Tuyệt đối không bake CSDL tĩnh vào container image)
 *.db
+*.sql
+data/*.sql
 *.sqlite*
 data/*.db
 data/*.sqlite*

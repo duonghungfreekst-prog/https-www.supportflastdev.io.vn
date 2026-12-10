@@ -33,6 +33,7 @@ var (
 	procPqcHybridDecryptJSON *syscall.LazyProc
 
 	procMoveMemory = syscall.NewLazyDLL("ntdll.dll").NewProc("RtlMoveMemory")
+	procLstrlenA   = syscall.NewLazyDLL("kernel32.dll").NewProc("lstrlenA")
 	dllLoaded      bool
 )
 
@@ -106,13 +107,10 @@ func goStringAndFree(ptr uintptr) string {
 	if ptr == 0 {
 		return ""
 	}
-	var strLen int
-	for *(*byte)(unsafe.Pointer(ptr + uintptr(strLen))) != 0 {
-		strLen++
-	}
-	bytes := make([]byte, strLen)
+	strLen, _, _ := procLstrlenA.Call(ptr)
+	bytes := make([]byte, int(strLen))
 	if strLen > 0 {
-		procMoveMemory.Call(uintptr(unsafe.Pointer(&bytes[0])), ptr, uintptr(strLen))
+		procMoveMemory.Call(uintptr(unsafe.Pointer(&bytes[0])), ptr, strLen)
 	}
 	procFreeString.Call(ptr)
 	return string(bytes)

@@ -22,6 +22,7 @@ var (
 	insecureAdminPasswords = []string{
 		"",
 		"<GENERATE_STRONG_RANDOM_PASSWORD_MIN_24_CHARS>",
+		"Admin@2026!SupportFlast",
 		"admin",
 		"password",
 		"123456",
@@ -205,6 +206,11 @@ func ValidateProductionSecrets() error {
 	adminPass := strings.TrimSpace(Get("ADMIN_PASSWORD", ""))
 	if adminPass == "" || strings.HasPrefix(adminPass, "<GENERATE") {
 		return fmt.Errorf("ADMIN_PASSWORD chưa được thiết lập trong Production.")
+	}
+	for _, bad := range insecureAdminPasswords {
+		if bad != "" && adminPass == bad {
+			return fmt.Errorf("ADMIN_PASSWORD đang sử dụng mật khẩu mặc định không an toàn trong Production.")
+		}
 	}
 
 	// 3. Kiểm tra CLOUDPOOL_MASTER_KEY

@@ -232,8 +232,10 @@ STORAGE_DIR=storage
 UI_DIR=supportflast_ui
 STATIC_DIR=supportflast_ui
 JWT_KEYS_DIR=data/keys
+DB_DRIVER=sqlite
+CLOUDPOOL_DB_DRIVER=sqlite
 
-ALLOWED_ORIGINS=https://supportflastdev.io.vn,http://localhost:8080,http://127.0.0.1:8080
+ALLOWED_ORIGINS=https://supportflastdev.io.vn,https://www.supportflastdev.io.vn,http://localhost:8080,http://127.0.0.1:8080
 
 JWT_SECRET=%s
 ADMIN_USERNAME=admin

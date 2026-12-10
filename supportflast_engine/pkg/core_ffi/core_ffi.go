@@ -18,6 +18,9 @@ var (
 	procFfiEncryptAesGcm   *syscall.LazyProc
 	procFfiDecryptAesGcm   *syscall.LazyProc
 	procDeriveKeyArgon2Ffi *syscall.LazyProc
+
+	procMoveMemory = syscall.NewLazyDLL("ntdll.dll").NewProc("RtlMoveMemory")
+	procLstrlenA   = syscall.NewLazyDLL("kernel32.dll").NewProc("lstrlenA")
 )
 
 func init() {
@@ -38,16 +41,13 @@ func cStringToGoString(cStr uintptr) string {
 	if cStr == 0 {
 		return ""
 	}
-
-	var bytes []byte
-	for i := 0; ; i++ {
-		b := *(*byte)(unsafe.Pointer(cStr + uintptr(i)))
-		if b == 0 {
-			break
-		}
-		bytes = append(bytes, b)
+	strLen, _, _ := procLstrlenA.Call(cStr)
+	if strLen == 0 {
+		return ""
 	}
-	return string(bytes)
+	buf := make([]byte, int(strLen))
+	procMoveMemory.Call(uintptr(unsafe.Pointer(&buf[0])), cStr, strLen)
+	return string(buf)
 }
 
 func HashSha256Hex(data []byte) (string, error) {
@@ -94,10 +94,9 @@ func EncryptAesGcm(plaintext []byte, key []byte) ([]byte, error) {
 	}
 
 	// Chép dữ liệu từ con trỏ Rust sang Go byte slice
-	result := make([]byte, outLen)
-	// copy từ ret với độ dài outLen
-	for i := 0; i < int(outLen); i++ {
-		result[i] = *(*byte)(unsafe.Pointer(ret + uintptr(i)))
+	result := make([]byte, int(outLen))
+	if outLen > 0 {
+		procMoveMemory.Call(uintptr(unsafe.Pointer(&result[0])), ret, outLen)
 	}
 
 	// BẮT BUỘC: Giải phóng bộ nhớ từ Rust
@@ -126,9 +125,9 @@ func DecryptAesGcm(ciphertext []byte, key []byte) ([]byte, error) {
 		return nil, fmt.Errorf("decryption failed")
 	}
 
-	result := make([]byte, outLen)
-	for i := 0; i < int(outLen); i++ {
-		result[i] = *(*byte)(unsafe.Pointer(ret + uintptr(i)))
+	result := make([]byte, int(outLen))
+	if outLen > 0 {
+		procMoveMemory.Call(uintptr(unsafe.Pointer(&result[0])), ret, outLen)
 	}
 
 	// BẮT BUỘC: Giải phóng bộ nhớ từ Rust
