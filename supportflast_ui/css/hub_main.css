@@ -3877,802 +3877,6 @@
             }
         }
 
-        /* ========================================================================== */
-        /* GOOGLE AI PRO & GEMINI PROMO SHOWCASE CSS (GLASSMORPHISM & NEON GLOW)     */
-        /* ========================================================================== */
-
-        /* Showcase Section */
-        .gemini-showcase-section {
-            margin: 40px auto 35px;
-            max-width: 1360px;
-            background: radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.15), rgba(0, 229, 255, 0.05) 50%, rgba(11, 17, 32, 0.85) 100%);
-            border: 1px solid rgba(0, 229, 255, 0.3);
-            border-radius: 28px;
-            padding: 36px 32px 32px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(0, 229, 255, 0.12), inset 0 1px 2px rgba(255, 255, 255, 0.15);
-            backdrop-filter: blur(20px);
-            position: relative;
-            overflow: hidden;
-        }
-        .gemini-showcase-section::before {
-            content: "";
-            position: absolute;
-            top: -100px;
-            right: -100px;
-            width: 320px;
-            height: 320px;
-            background: radial-gradient(circle, rgba(139, 92, 246, 0.3) 0%, transparent 70%);
-            border-radius: 50%;
-            pointer-events: none;
-            filter: blur(40px);
-        }
-        .gemini-showcase-section::after {
-            content: "";
-            position: absolute;
-            bottom: -100px;
-            left: -100px;
-            width: 320px;
-            height: 320px;
-            background: radial-gradient(circle, rgba(0, 229, 255, 0.25) 0%, transparent 70%);
-            border-radius: 50%;
-            pointer-events: none;
-            filter: blur(40px);
-        }
-
-        .gemini-showcase-header {
-            text-align: center;
-            max-width: 900px;
-            margin: 0 auto 30px;
-            position: relative;
-            z-index: 2;
-        }
-        .gemini-sparkle-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: rgba(139, 92, 246, 0.15);
-            border: 1px solid rgba(139, 92, 246, 0.45);
-            padding: 6px 16px;
-            border-radius: 999px;
-            font-size: 0.8rem;
-            font-weight: 700;
-            color: #c084fc;
-            letter-spacing: 0.8px;
-            margin-bottom: 14px;
-            box-shadow: 0 0 20px rgba(139, 92, 246, 0.25);
-        }
-        .gemini-sparkle-badge .sparkle-icon {
-            color: #facc15;
-            font-size: 1rem;
-            animation: pulse-gemini 2s infinite ease-in-out;
-        }
-        .gemini-showcase-title {
-            font-size: 2.3rem;
-            font-weight: 800;
-            line-height: 1.25;
-            margin-bottom: 12px;
-            color: #ffffff;
-            letter-spacing: -0.5px;
-        }
-        .gradient-gemini-text {
-            background: linear-gradient(135deg, #00e5ff 10%, #a855f7 60%, #ec4899 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            text-shadow: 0 0 30px rgba(0, 229, 255, 0.4);
-        }
-        .gemini-showcase-desc {
-            font-size: 1.05rem;
-            color: #94a3b8;
-            line-height: 1.6;
-        }
-        .gemini-showcase-desc strong {
-            color: #38bdf8;
-            font-weight: 700;
-        }
-
-        /* 3 Cards Grid */
-        .gemini-cards-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 24px;
-            position: relative;
-            z-index: 2;
-            margin-bottom: 30px;
-        }
-        .gemini-poster-card {
-            background: rgba(15, 23, 42, 0.75);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 20px;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            text-decoration: none;
-            color: inherit;
-            position: relative;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-            backdrop-filter: blur(15px);
-        }
-        .gemini-poster-card:hover {
-            transform: translateY(-8px) scale(1.02);
-            border-color: rgba(0, 229, 255, 0.6);
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(0, 229, 255, 0.35);
-        }
-        .gemini-poster-card.featured-gemini-card {
-            border-color: rgba(139, 92, 246, 0.55);
-            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6), 0 0 35px rgba(139, 92, 246, 0.3);
-        }
-        .gemini-poster-card.featured-gemini-card:hover {
-            border-color: rgba(139, 92, 246, 0.9);
-            box-shadow: 0 22px 60px rgba(0, 0, 0, 0.8), 0 0 45px rgba(139, 92, 246, 0.5);
-        }
-        .poster-badge {
-            position: absolute;
-            top: 14px;
-            left: 14px;
-            z-index: 5;
-            background: rgba(11, 17, 32, 0.85);
-            border: 1px solid rgba(0, 229, 255, 0.5);
-            color: #00e5ff;
-            font-size: 0.72rem;
-            font-weight: 800;
-            padding: 5px 12px;
-            border-radius: 999px;
-            backdrop-filter: blur(10px);
-            letter-spacing: 0.5px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
-        }
-        .poster-badge.badge-hot {
-            border-color: rgba(244, 63, 94, 0.6);
-            color: #fb7185;
-            background: rgba(11, 17, 32, 0.9);
-            box-shadow: 0 0 14px rgba(244, 63, 94, 0.4);
-        }
-        .poster-badge.badge-support {
-            border-color: rgba(168, 85, 247, 0.6);
-            color: #c084fc;
-            background: rgba(11, 17, 32, 0.9);
-            box-shadow: 0 0 14px rgba(168, 85, 247, 0.4);
-        }
-        .poster-image-wrap {
-            position: relative;
-            width: 100%;
-            aspect-ratio: 4 / 5;
-            overflow: hidden;
-            background: #0a1329;
-        }
-        .poster-image-wrap img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-            transition: transform 0.5s ease;
-        }
-        .gemini-poster-card:hover .poster-image-wrap img {
-            transform: scale(1.05);
-        }
-        .poster-overlay {
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(180deg, rgba(7, 13, 30, 0) 40%, rgba(7, 13, 30, 0.9) 100%);
-            display: flex;
-            align-items: flex-end;
-            justify-content: center;
-            padding: 20px;
-            opacity: 0.9;
-            transition: opacity 0.3s;
-        }
-        .poster-cta-tag {
-            background: linear-gradient(135deg, #0068ff, #00c6ff);
-            color: #ffffff;
-            font-weight: 700;
-            font-size: 0.88rem;
-            padding: 10px 18px;
-            border-radius: 999px;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            box-shadow: 0 6px 20px rgba(0, 104, 255, 0.5);
-            transform: translateY(0);
-            transition: all 0.25s ease;
-        }
-        .gemini-poster-card:hover .poster-cta-tag {
-            transform: translateY(-4px) scale(1.05);
-            box-shadow: 0 10px 25px rgba(0, 104, 255, 0.8);
-        }
-        .poster-info {
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            flex-grow: 1;
-            justify-content: space-between;
-            background: rgba(11, 17, 32, 0.9);
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-        }
-        .poster-info h3 {
-            font-size: 1.15rem;
-            font-weight: 700;
-            color: #ffffff;
-            margin: 0;
-            line-height: 1.35;
-        }
-        .poster-info p {
-            font-size: 0.88rem;
-            color: #94a3b8;
-            margin: 0;
-            line-height: 1.5;
-        }
-        .poster-btn-mini {
-            margin-top: 10px;
-            font-size: 0.85rem;
-            font-weight: 700;
-            color: #00e5ff;
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            transition: gap 0.2s ease;
-        }
-        .poster-btn-mini.hl-btn {
-            color: #a855f7;
-        }
-        .gemini-poster-card:hover .poster-btn-mini {
-            gap: 8px;
-        }
-
-        /* Banner CTA Trung tâm */
-        .gemini-cta-banner {
-            background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 27, 75, 0.85) 50%, rgba(15, 23, 42, 0.95) 100%);
-            border: 1px solid rgba(139, 92, 246, 0.4);
-            border-radius: 20px;
-            padding: 26px 30px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 24px;
-            margin-bottom: 24px;
-            position: relative;
-            z-index: 2;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-        }
-        .gemini-cta-badge {
-            font-size: 0.72rem;
-            font-weight: 800;
-            color: #facc15;
-            letter-spacing: 0.8px;
-            margin-bottom: 6px;
-            text-transform: uppercase;
-        }
-        .gemini-cta-left h3 {
-            font-size: 1.45rem;
-            font-weight: 800;
-            color: #ffffff;
-            margin: 0 0 6px;
-        }
-        .gemini-cta-left p {
-            font-size: 0.92rem;
-            color: #94a3b8;
-            margin: 0;
-        }
-        .btn-zalo-neon-pulse {
-            position: relative;
-            display: inline-flex;
-            align-items: center;
-            gap: 14px;
-            background: linear-gradient(135deg, #0068ff 0%, #00c6ff 100%);
-            color: #ffffff;
-            padding: 14px 28px;
-            border-radius: 999px;
-            text-decoration: none;
-            font-weight: 800;
-            box-shadow: 0 8px 30px rgba(0, 104, 255, 0.6), 0 0 25px rgba(0, 229, 255, 0.5);
-            transition: all 0.3s ease;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
-        .btn-zalo-neon-pulse:hover {
-            transform: translateY(-3px) scale(1.03);
-            box-shadow: 0 12px 40px rgba(0, 104, 255, 0.85), 0 0 40px rgba(0, 229, 255, 0.8);
-        }
-        .zalo-pulse-ring {
-            position: absolute;
-            inset: -4px;
-            border-radius: 999px;
-            border: 2px solid rgba(0, 229, 255, 0.75);
-            animation: ring-pulse 2s infinite cubic-bezier(0.25, 1, 0.5, 1);
-            pointer-events: none;
-        }
-        .zalo-btn-label {
-            display: flex;
-            flex-direction: column;
-            text-align: left;
-            line-height: 1.2;
-        }
-        .zalo-btn-sub {
-            font-size: 0.68rem;
-            letter-spacing: 0.8px;
-            opacity: 0.9;
-            font-weight: 700;
-            text-transform: uppercase;
-        }
-        .zalo-btn-main {
-            font-size: 1.05rem;
-            font-weight: 800;
-        }
-
-        /* Cam kết 4 mục */
-        .gemini-commitments-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-around;
-            gap: 16px;
-            flex-wrap: wrap;
-            padding-top: 14px;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            position: relative;
-            z-index: 2;
-        }
-        .commit-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.86rem;
-            font-weight: 600;
-            color: #cbd5e1;
-        }
-        .commit-icon {
-            font-size: 1.1rem;
-        }
-
-        /* ==========================================================================
-           FLOATING ZALO PULSE WIDGET - CYBER GLASSMORPHISM & TRIPLE RADAR PULSE
-           Tối ưu hóa GPU 60FPS - Viền quang học kép Cyan/Tím - A11y WCAG AAA
-           ========================================================================== */
-        .floating-zalo-widget {
-            position: fixed;
-            bottom: 84px;
-            right: 20px;
-            z-index: 995;
-            display: flex;
-            align-items: center;
-            text-decoration: none;
-            cursor: pointer;
-            user-select: none;
-            -webkit-user-select: none;
-            outline: none;
-            touch-action: manipulation;
-            -webkit-tap-highlight-color: transparent;
-            transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease;
-        }
-
-        /* 1. KHỐI TRÒN AVATAR GLASSMORPHISM */
-        .floating-zalo-circle {
-            width: 66px;
-            height: 66px;
-            border-radius: 50%;
-            background: #060913;
-            border: 2px solid #00e5ff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7),
-                        0 0 25px rgba(0, 229, 255, 0.6),
-                        0 0 35px rgba(168, 85, 247, 0.45);
-            position: relative;
-            transform: translate3d(0, 0, 0);
-            transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
-                        border-color 0.25s ease,
-                        box-shadow 0.35s ease;
-            will-change: transform, box-shadow;
-        }
-
-        /* 2. AVATAR VECTOR SVG SIÊU SẮC NÉT BÊN TRONG */
-        .floating-gemini-avatar {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            border-radius: 50%;
-            display: block;
-            pointer-events: none;
-            transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-            will-change: transform;
-        }
-
-        /* 3. HUY HIỆU GÓC ZALO CHUẨN XÁC NHẬN DIỆN */
-        .floating-zalo-corner-badge {
-            position: absolute;
-            bottom: -2px;
-            right: -2px;
-            width: 26px;
-            height: 26px;
-            border-radius: 50%;
-            border: none;
-            background: transparent;
-            padding: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65), 0 0 10px rgba(0, 104, 255, 0.45);
-            z-index: 5;
-            transform-origin: center center;
-            transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
-            will-change: transform, box-shadow;
-        }
-
-        .floating-zalo-corner-badge svg {
-            width: 100%;
-            height: 100%;
-            display: block;
-        }
-
-        /* 4. SÓNG XUNG KÍCH RADAR 3 TẦNG (TRIPLE CONCENTRIC RADAR PULSE) - GPU 60FPS */
-        .floating-zalo-wave, 
-        .floating-zalo-wave-2,
-        .floating-zalo-wave-3 {
-            position: absolute;
-            inset: -5px;
-            border-radius: 50%;
-            pointer-events: none;
-            opacity: 0;
-            will-change: transform, opacity;
-            transform: translateZ(0);
-            backface-visibility: hidden;
-            -webkit-backface-visibility: hidden;
-            animation: zalo-radar-ripple 3s infinite cubic-bezier(0, 0.2, 0.8, 1);
-        }
-
-        /* Vòng 1: Cyan #00e5ff (Delay 0s) - Khởi phát tín hiệu trung tâm */
-        .floating-zalo-wave,
-        .floating-zalo-wave-1 {
-            border: 2px solid #00e5ff;
-            box-shadow: 0 0 15px rgba(0, 229, 255, 0.6), inset 0 0 8px rgba(0, 229, 255, 0.25);
-            animation-delay: 0s;
-        }
-
-        /* Vòng 2: Indigo #6366f1 (Delay 1.0s) - Tầng truyền dẫn tần số cao */
-        .floating-zalo-wave-2 {
-            border: 2px solid #6366f1;
-            box-shadow: 0 0 18px rgba(99, 102, 241, 0.6), inset 0 0 10px rgba(99, 102, 241, 0.25);
-            animation-delay: 1.0s;
-        }
-
-        /* Vòng 3: Magenta/Purple #a855f7 (Delay 2.0s) - Sóng tỏa rộng bao phủ 24/7 */
-        .floating-zalo-wave-3 {
-            border: 2px solid #a855f7;
-            box-shadow: 0 0 24px rgba(168, 85, 247, 0.65), inset 0 0 12px rgba(168, 85, 247, 0.3);
-            animation-delay: 2.0s;
-        }
-
-        /* 5. THANH PILL THÔNG ĐIỆP TƯ VẤN (GLASSMORPHISM + ĐUÔI CHỈ HƯỚNG) */
-        .floating-zalo-pill {
-            position: absolute;
-            right: 78px;
-            background: rgba(7, 13, 30, 0.92);
-            border: 1px solid rgba(0, 229, 255, 0.65);
-            padding: 9px 18px 10px 16px;
-            border-radius: 18px;
-            white-space: nowrap;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75), 
-                        0 0 20px rgba(0, 229, 255, 0.35), 
-                        inset 0 1px 0 rgba(255, 255, 255, 0.15);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            display: flex;
-            flex-direction: column;
-            gap: 3px;
-            pointer-events: auto;
-            transform-origin: right center;
-            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-            z-index: 10;
-        }
-
-        .floating-zalo-pill > * {
-            position: relative;
-            z-index: 2;
-        }
-
-        /* Đuôi chỉ hướng nối liền sang Avatar */
-        .floating-zalo-pill::after {
-            content: '';
-            position: absolute;
-            top: 50%;
-            right: -7px;
-            width: 14px;
-            height: 14px;
-            background: rgba(7, 13, 30, 0.92);
-            border-top: 1px solid rgba(0, 229, 255, 0.65);
-            border-right: 1px solid rgba(0, 229, 255, 0.65);
-            transform: translateY(-50%) rotate(45deg);
-            border-radius: 0 3px 0 0;
-            transition: border-color 0.3s ease, box-shadow 0.3s ease;
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            z-index: 1;
-        }
-
-        /* Đèn LED trạng thái kỹ thuật viên */
-        .floating-zalo-pill-status {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 0.68rem;
-            font-weight: 700;
-            color: #34d399;
-            letter-spacing: 0.3px;
-            line-height: 1;
-            margin-bottom: 1px;
-        }
-
-        .zalo-status-dot {
-            position: relative;
-            display: inline-block;
-            width: 7px;
-            height: 7px;
-            background-color: #00e676;
-            border-radius: 50%;
-            box-shadow: 0 0 8px #00e676, 0 0 14px rgba(0, 230, 118, 0.6);
-            flex-shrink: 0;
-            animation: led-glow 2s ease-in-out infinite;
-        }
-
-        .zalo-status-dot::after {
-            content: '';
-            position: absolute;
-            inset: -3px;
-            border-radius: 50%;
-            background: rgba(0, 230, 118, 0.45);
-            animation: led-pulse 2s cubic-bezier(0, 0.2, 0.8, 1) infinite;
-        }
-
-        .zalo-status-text {
-            line-height: 1;
-            user-select: none;
-        }
-
-        /* Typography tiêu đề Cyan siêu sáng */
-        .floating-zalo-pill-title {
-            font-size: 0.85rem;
-            font-weight: 800;
-            color: #00f0ff;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            letter-spacing: 0.3px;
-            line-height: 1.25;
-            text-shadow: 0 0 10px rgba(0, 229, 255, 0.75), 0 0 20px rgba(0, 229, 255, 0.4);
-            user-select: none;
-        }
-
-        /* Typography dòng phụ */
-        .floating-zalo-pill-sub {
-            font-size: 0.73rem;
-            color: #cbd5e1;
-            font-weight: 600;
-            line-height: 1.25;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            user-select: none;
-        }
-
-        .pill-sub-arrow {
-            display: inline-block;
-            color: #00e5ff;
-            transition: transform 0.25s ease, color 0.25s ease;
-        }
-
-        /* 6. HOVER ĐỒNG BỘ (SYNCHRONIZED SPRING HOVER) */
-        .floating-zalo-widget:hover .floating-zalo-circle {
-            transform: translateY(-4px) scale(1.08);
-            border-color: #ffffff;
-            box-shadow: 0 16px 45px rgba(0, 0, 0, 0.85),
-                        0 0 35px rgba(0, 229, 255, 0.95),
-                        0 0 55px rgba(168, 85, 247, 0.75);
-        }
-
-        .floating-zalo-widget:hover .floating-gemini-avatar {
-            transform: scale(1.06) rotate(3deg);
-        }
-
-        .floating-zalo-widget:hover .floating-zalo-pill {
-            transform: translateX(-6px) scale(1.02);
-            border-color: #00e5ff;
-            background: rgba(11, 20, 40, 0.98);
-            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.85),
-                        0 0 25px rgba(0, 229, 255, 0.65),
-                        inset 0 0 12px rgba(0, 229, 255, 0.2);
-        }
-
-        .floating-zalo-widget:hover .floating-zalo-pill::after {
-            border-color: #00e5ff;
-        }
-
-        .floating-zalo-widget:hover .pill-sub-arrow {
-            transform: translateX(4px);
-            color: #ffffff;
-        }
-
-        .floating-zalo-widget:hover .floating-zalo-corner-badge {
-            transform: scale(1.24) rotate(12deg);
-            box-shadow: 0 6px 18px rgba(0, 104, 255, 0.9), 0 0 16px rgba(0, 229, 255, 0.8);
-        }
-
-        /* 7. PHẢN HỒI XÚC GIÁC KHI CLICK (ACTIVE STATE) */
-        .floating-zalo-widget:active {
-            transform: scale(0.93) translateY(2px);
-            transition: transform 0.08s ease-out;
-        }
-
-        .floating-zalo-widget:active .floating-zalo-circle {
-            transform: scale(0.95);
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.7), 0 0 15px rgba(0, 229, 255, 0.5);
-        }
-
-        /* 8. BÀN PHÍM FOCUS RING (WCAG AAA DUAL-LAYER) */
-        .floating-zalo-widget:focus {
-            outline: none;
-        }
-
-        .floating-zalo-widget:focus-visible .floating-zalo-circle {
-            outline: 3px solid #ffffff;
-            outline-offset: 4px;
-            box-shadow: 0 0 0 7px #0068ff, 0 0 30px rgba(0, 229, 255, 1), 0 12px 40px rgba(0, 0, 0, 0.9);
-            transform: translateY(-4px) scale(1.08);
-        }
-
-        .floating-zalo-widget:focus-visible .floating-zalo-pill {
-            display: flex;
-            transform: translateX(-6px) scale(1.02);
-            border-color: #ffffff;
-            box-shadow: 0 0 0 3px #0068ff, 0 0 20px rgba(0, 229, 255, 0.8), 0 12px 35px rgba(0, 0, 0, 0.85);
-        }
-
-        /* 9. KEYFRAMES HOẠT HỌA */
-        @keyframes zalo-radar-ripple {
-            0% {
-                transform: scale(0.92) translateZ(0);
-                opacity: 0.9;
-            }
-            50% {
-                opacity: 0.45;
-            }
-            100% {
-                transform: scale(1.85) translateZ(0);
-                opacity: 0;
-            }
-        }
-
-        @keyframes zalo-ripple {
-            0% {
-                transform: scale(0.92) translateZ(0);
-                opacity: 0.9;
-            }
-            50% {
-                opacity: 0.45;
-            }
-            100% {
-                transform: scale(1.85) translateZ(0);
-                opacity: 0;
-            }
-        }
-
-        @keyframes led-glow {
-            0%, 100% {
-                opacity: 1;
-                box-shadow: 0 0 8px #00e676, 0 0 14px rgba(0, 230, 118, 0.6);
-            }
-            50% {
-                opacity: 0.65;
-                box-shadow: 0 0 3px #00e676, 0 0 7px rgba(0, 230, 118, 0.3);
-            }
-        }
-
-        @keyframes led-pulse {
-            0% {
-                transform: scale(0.8);
-                opacity: 0.9;
-            }
-            55% {
-                transform: scale(2.2);
-                opacity: 0.2;
-            }
-            100% {
-                transform: scale(2.8);
-                opacity: 0;
-            }
-        }
-
-        @keyframes ring-pulse {
-            0% { transform: scale(1); opacity: 0.9; }
-            100% { transform: scale(1.12); opacity: 0; }
-        }
-
-        @keyframes pulse-gemini {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.2); }
-        }
-
-        /* Responsive Media Queries cho Gemini Promo */
-        @media (max-width: 1024px) {
-            .gemini-cards-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-            .gemini-poster-card:last-child {
-                grid-column: span 2;
-            }
-            .gemini-cta-banner {
-                flex-direction: column;
-                text-align: center;
-            }
-            .gemini-cta-left h3 {
-                font-size: 1.25rem;
-            }
-            .btn-zalo-neon-pulse {
-                width: 100%;
-                justify-content: center;
-            }
-        }
-        @media (max-width: 768px) {
-            .gemini-showcase-section {
-                padding: 24px 18px 20px;
-                border-radius: 20px;
-                margin: 25px auto 25px;
-            }
-            .gemini-showcase-title {
-                font-size: 1.6rem;
-            }
-            .gemini-showcase-desc {
-                font-size: 0.92rem;
-            }
-            .gemini-cards-grid {
-                grid-template-columns: 1fr;
-                gap: 18px;
-            }
-            .gemini-poster-card:last-child {
-                grid-column: auto;
-            }
-            .poster-image-wrap {
-                aspect-ratio: 4 / 5;
-            }
-            /* TỐI ƯU CÔNG THÁI HỌC MOBILE: AVATAR 52PX, MINI CAPSULE PILL THÔNG MINH */
-            .floating-zalo-widget {
-                bottom: calc(74px + env(safe-area-inset-bottom, 0px));
-                right: calc(14px + env(safe-area-inset-right, 0px));
-            }
-            .floating-zalo-circle {
-                width: 52px;
-                height: 52px;
-            }
-            .floating-zalo-corner-badge {
-                width: 22px;
-                height: 22px;
-                bottom: -2px;
-                right: -2px;
-            }
-            .floating-zalo-pill {
-                display: flex;
-                right: 62px;
-                padding: 5px 12px;
-                border-radius: 999px;
-                max-width: 135px;
-                background: rgba(11, 17, 32, 0.94);
-                border: 1px solid rgba(0, 229, 255, 0.5);
-                box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 0 10px rgba(0, 229, 255, 0.25);
-            }
-            .floating-zalo-pill-sub,
-            .floating-zalo-pill-status,
-            .floating-zalo-pill::after {
-                display: none !important;
-            }
-            .floating-zalo-pill-title {
-                font-size: 0.72rem;
-                font-weight: 700;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
-        }
-
 /* ========================================================================== */
 /* SUPPORTFLAST.DEV 2026 - CYBER NEBULA GLASSMORPHISM COMPLETE OVERHAUL       */
 /* ARCHITECTURE: ANTIGRAVITY POLYGLOT 10-SUBAGENT DESIGN SUITE                */
@@ -8601,35 +7805,8 @@ code, pre, .mono-font, .spec-val, .metric-value, .term-body, .app-tag, .pkg-tabl
     gap: var(--space-4) !important;
 }
 
-.gemini-showcase-section {
-    margin-top: var(--space-12) !important;
-    margin-bottom: var(--space-12) !important;
-    padding: var(--space-8) var(--space-6) !important;
-}
-
-.bento-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: var(--space-6) !important;
-    margin-top: var(--space-8) !important;
-    margin-bottom: var(--space-10) !important;
-}
-
-@media (max-width: 900px) {
-    .bento-grid {
-        grid-template-columns: 1fr !important;
-    }
-}
-
-.featured-apps-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    gap: var(--space-6) !important;
-    margin-top: var(--space-6) !important;
-}
-
 /* Chuẩn hóa đệm thẻ Card */
-.card, .featured-app-card, .gemini-poster-card {
+.card, .featured-app-card {
     padding: var(--space-6) !important;
     border-radius: var(--space-4) !important;
     box-sizing: border-box !important;
@@ -8649,14 +7826,13 @@ footer.system-footer, footer[style*="margin-top"] {
 /* Tối ưu hóa tương tác cảm ứng & loại bỏ độ trễ 300ms tap delay */
 button, a, input, select, textarea, .card, .btn-primary, .btn-secondary,
 .btn-hero-primary, .btn-hero-secondary, .btn-hero-ghost,
-.btn-nav-upload, .btn-nav-register, .btn-nav-login, .floating-zalo-widget {
+.btn-nav-upload, .btn-nav-register, .btn-nav-login {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
 }
 
 /* Đẩy các thành phần có animation/transition vào GPU Compositor Layer */
 .btn-primary, .btn-secondary, .btn-hero-primary, .btn-hero-secondary,
-.floating-zalo-circle, .floating-zalo-widget,
 .modal-box, .guide-modal-container, .video-modal-container {
     transform: translate3d(0, 0, 0);
     -webkit-transform: translate3d(0, 0, 0);
@@ -8666,12 +7842,7 @@ button, a, input, select, textarea, .card, .btn-primary, .btn-secondary,
     -webkit-perspective: 1000px;
 }
 
-/* will-change có chủ đích cho các đối tượng hoạt họa liên tục */
-.floating-zalo-wave, .floating-zalo-wave-2, .floating-zalo-wave-3 {
-    will-change: transform, opacity;
-}
-
-.card, .featured-app-card, .gemini-poster-card {
+.card, .featured-app-card {
     will-change: transform, border-color, box-shadow;
     contain: layout style paint; /* Cách ly style calculation, tăng tốc FPS khi scroll */
     transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
@@ -8712,13 +7883,6 @@ button, a, input, select, textarea, .card, .btn-primary, .btn-secondary,
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: var(--space-4) !important;
     }
-    .gemini-cards-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: var(--space-4) !important;
-    }
-    .gemini-poster-card:last-child {
-        grid-column: span 2;
-    }
     .featured-apps-grid {
         grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)) !important;
         gap: var(--space-4) !important;
@@ -8735,7 +7899,6 @@ button, a, input, select, textarea, .card, .btn-primary, .btn-secondary,
     /* Chuyển đổi toàn bộ Grid chính sang 1 cột duy nhất */
     .bento-grid,
     .featured-apps-grid,
-    .gemini-cards-grid,
     .faq-grid,
     .reviews-grid {
         grid-template-columns: minmax(0, 1fr) !important;
@@ -8745,12 +7908,8 @@ button, a, input, select, textarea, .card, .btn-primary, .btn-secondary,
         width: 100% !important;
     }
 
-    .gemini-poster-card:last-child {
-        grid-column: auto !important;
-    }
-
     /* Đệm thẻ Card chuẩn 16px */
-    .card, .featured-app-card, .gemini-poster-card {
+    .card, .featured-app-card {
         padding: var(--space-4) !important;
         border-radius: var(--space-3) !important;
         transform: none !important;
@@ -8759,13 +7918,6 @@ button, a, input, select, textarea, .card, .btn-primary, .btn-secondary,
     .home-featured-apps-section {
         margin-top: var(--space-8) !important;
         margin-bottom: var(--space-8) !important;
-    }
-
-    .gemini-showcase-section {
-        margin-top: var(--space-8) !important;
-        margin-bottom: var(--space-8) !important;
-        padding: var(--space-6) var(--space-4) !important;
-        border-radius: var(--space-4) !important;
     }
 
     /* Vùng chứa mã code & bảng chống tràn an toàn */
@@ -9359,7 +8511,6 @@ body {
     /* Cho phép 3D Transform tự do trên Desktop */
     .card, 
     .featured-app-card, 
-    .gemini-poster-card, 
     .rating-bento-card, 
     .review-item-card, 
     .inline-review-card,
@@ -9371,7 +8522,6 @@ body {
 
     /* Hiệu ứng nâng 3D và hào quang Neon khi Hover */
     .featured-app-card:hover,
-    .gemini-poster-card:hover,
     .rating-bento-card:hover,
     .review-item-card:hover {
         box-shadow: 0 24px 50px rgba(0, 0, 0, 0.75), 0 0 32px rgba(0, 229, 255, 0.25) !important;
@@ -9379,8 +8529,7 @@ body {
     }
 
     /* Chiều sâu cho icon ứng dụng nổi 3D */
-    .featured-app-card:hover .app-icon,
-    .gemini-poster-card:hover .poster-icon-box {
+    .featured-app-card:hover .app-icon {
         transform: translateZ(24px) scale(1.08);
         box-shadow: 0 8px 24px rgba(0, 229, 255, 0.4);
         transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -9501,6 +8650,468 @@ body {
 .btn-hero-secondary::after,
 .btn-nav-upload::after {
     animation: periodicButtonSheen 5.5s ease-in-out infinite;
+}
+
+/* ========================================================================== */
+/* MOBILE & TABLET RESPONSIVE MASTER OVERHAUL (2026)                          */
+/* Đặt sau cùng để không bị rule Desktop HOTFIX 2026 ghi đè                   */
+/* ========================================================================== */
+#mobile-bottom-nav {
+    display: none !important;
+}
+
+.bento-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: var(--space-6, 24px) !important;
+    margin-top: var(--space-8, 32px) !important;
+    margin-bottom: var(--space-10, 40px) !important;
+}
+
+@media (max-width: 992px) {
+    #mobile-bottom-nav {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        z-index: 1200 !important;
+        display: flex !important;
+        align-items: stretch !important;
+        justify-content: space-around !important;
+        gap: 4px !important;
+        padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+        background: rgba(5, 10, 24, 0.94) !important;
+        backdrop-filter: blur(20px) saturate(180%) !important;
+        -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+        border-top: 1px solid rgba(0, 229, 255, 0.22) !important;
+        box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.65) !important;
+    }
+
+    .mobile-nav-item {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        min-height: 46px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 3px !important;
+        padding: 5px 4px !important;
+        border-radius: 12px !important;
+        border: 1px solid transparent !important;
+        background: transparent !important;
+        color: #94a3b8 !important;
+        text-decoration: none !important;
+        font-family: inherit !important;
+        font-size: 0.68rem !important;
+        font-weight: 600 !important;
+        line-height: 1.15 !important;
+        cursor: pointer !important;
+        transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease !important;
+    }
+
+    .mobile-nav-item svg {
+        width: 20px !important;
+        height: 20px !important;
+        flex-shrink: 0 !important;
+    }
+
+    .mobile-nav-item span {
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        max-width: 100% !important;
+    }
+
+    .mobile-nav-item.active {
+        color: #00f0ff !important;
+        background: rgba(0, 229, 255, 0.14) !important;
+        border-color: rgba(0, 229, 255, 0.32) !important;
+        box-shadow: 0 2px 12px rgba(0, 229, 255, 0.16) !important;
+        font-weight: 700 !important;
+    }
+
+    body {
+        padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    .btn-back-to-top {
+        bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+        right: 14px !important;
+    }
+}
+
+@media (max-width: 900px) {
+    .bento-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
+
+@media (max-width: 768px) {
+    /* Hiệu năng & chống lỗi giật cuộn trên iOS Safari */
+    body {
+        background-attachment: scroll !important;
+        overflow-x: clip !important;
+    }
+
+    .nebula-orb,
+    .mesh-orb {
+        filter: blur(45px) !important;
+        opacity: 0.42 !important;
+        animation: none !important;
+    }
+
+    .card .border-beam,
+    .featured-app-card .border-beam {
+        display: none !important;
+    }
+
+    .card,
+    .featured-app-card {
+        border: 1px solid rgba(0, 229, 255, 0.22) !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+        transform: none !important;
+    }
+
+    .card:hover,
+    .featured-app-card:hover {
+        transform: none !important;
+    }
+
+    /* Top Header / Navbar gọn gàng, căn giữa chuẩn */
+    .nav-inner-wrapper {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+    }
+
+    nav {
+        align-items: center !important;
+        padding: 10px 0 !important;
+        gap: 8px !important;
+        min-height: 54px !important;
+    }
+
+    .logo {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        gap: 8px !important;
+    }
+
+    .logo-text {
+        font-size: clamp(0.8rem, 3.3vw, 1rem) !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+    }
+
+    .nav-right {
+        align-items: center !important;
+        gap: 6px !important;
+        flex-shrink: 0 !important;
+    }
+
+    .btn-nav-register,
+    .btn-nav-login,
+    .btn-nav-upload {
+        padding: 7px 11px !important;
+        font-size: 0.76rem !important;
+        border-bottom-width: 1.5px !important;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45) !important;
+    }
+
+    #user-dropdown-menu {
+        max-width: calc(100vw - 24px) !important;
+        min-width: 220px !important;
+        right: 0 !important;
+    }
+
+    /* Hero sắc nét, đúng tỷ lệ điện thoại */
+    .hero {
+        padding: 20px 0 28px !important;
+    }
+
+    .hero-radar-badge {
+        height: auto !important;
+        min-height: 30px !important;
+        padding: 6px 12px !important;
+        font-size: 0.68rem !important;
+        gap: 6px !important;
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        max-width: 100% !important;
+        margin-bottom: 18px !important;
+    }
+
+    .hero-kinetic-title {
+        gap: 4px !important;
+        margin-bottom: 16px !important;
+    }
+
+    .h1-tier-sub .h1-line {
+        font-size: clamp(1.32rem, 5.8vw, 1.95rem) !important;
+        line-height: 1.25 !important;
+        letter-spacing: -0.02em !important;
+    }
+
+    .h1-tier-main .h1-line {
+        font-size: clamp(1.7rem, 7.8vw, 2.6rem) !important;
+        line-height: 1.18 !important;
+        letter-spacing: -0.025em !important;
+    }
+
+    .k-word {
+        display: inline-block !important;
+        white-space: nowrap !important;
+    }
+
+    .k-char {
+        animation: metallicSheenSweep 5s ease-in-out infinite !important;
+        transform: none !important;
+    }
+
+    p.desc {
+        font-size: 0.9rem !important;
+        line-height: 1.6 !important;
+        margin-bottom: 20px !important;
+        padding: 0 2px !important;
+    }
+
+    .btn-group {
+        flex-direction: column !important;
+        gap: 10px !important;
+        width: 100% !important;
+        padding: 4px 0 12px !important;
+        margin-top: 8px !important;
+    }
+
+    .btn-hero-primary,
+    .btn-hero-secondary,
+    .btn-hero-ghost {
+        width: 100% !important;
+        height: auto !important;
+        min-height: 46px !important;
+        padding: 12px 16px !important;
+        font-size: 0.9rem !important;
+        white-space: normal !important;
+        text-align: center !important;
+    }
+
+    /* Chống tràn ngang triệt để trên lưới ứng dụng & bento */
+    #home-featured-apps-grid,
+    #featured-apps-container,
+    .featured-apps-grid,
+    .bento-grid,
+    .faq-grid,
+    .reviews-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 16px !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    .featured-app-card {
+        max-width: 100% !important;
+        min-height: auto !important;
+        padding: 18px 16px !important;
+        border-radius: 16px !important;
+        gap: 14px !important;
+    }
+
+    .app-card-header {
+        align-items: flex-start !important;
+        gap: 12px !important;
+    }
+
+    .app-card-header > div:last-child {
+        min-width: 0 !important;
+        flex: 1 !important;
+    }
+
+    .btn-download-primary {
+        min-height: 46px !important;
+        padding: 10px 14px !important;
+        font-size: 0.88rem !important;
+        white-space: normal !important;
+        text-align: center !important;
+    }
+
+    .card-action-subgrid,
+    .admin-app-actions {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 8px !important;
+    }
+
+    .btn-card-sub,
+    .btn-app-admin {
+        min-height: 40px !important;
+        font-size: 0.8rem !important;
+        padding: 8px 10px !important;
+    }
+
+    /* Thanh tìm kiếm & chip lọc Kho Ứng Dụng + Tech Tree */
+    .apps-catalog-toolbar,
+    .tech-tree-filter-bar {
+        padding: 14px !important;
+        gap: 12px !important;
+        border-radius: 14px !important;
+        margin-top: 16px !important;
+        margin-bottom: 20px !important;
+    }
+
+    .apps-search-box,
+    .tech-tree-search-box {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    .apps-filter-chips,
+    .filter-pills-group {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        scrollbar-width: none !important;
+        width: 100% !important;
+        padding-bottom: 2px !important;
+    }
+
+    .apps-filter-chips::-webkit-scrollbar,
+    .filter-pills-group::-webkit-scrollbar {
+        display: none;
+    }
+
+    .app-chip-btn,
+    .filter-pill-btn {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        padding: 7px 12px !important;
+        font-size: 0.8rem !important;
+    }
+
+    .apps-search-box input,
+    #tech-tree-search-input,
+    .inline-input,
+    .inline-select,
+    .inline-textarea {
+        font-size: 16px !important;
+    }
+
+    /* View Đánh giá & Footer gọn gàng */
+    .inline-review-card {
+        padding: 18px 14px !important;
+        border-radius: 16px !important;
+    }
+
+    .inline-review-header {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 10px !important;
+    }
+
+    .inline-stars-control {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 8px !important;
+    }
+
+    .reviews-section-header {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 6px !important;
+    }
+
+    footer {
+        align-items: center !important;
+        text-align: center !important;
+        padding: 20px 0 24px !important;
+        gap: 10px !important;
+    }
+
+    footer > div {
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+    }
+}
+
+@media (max-width: 640px) {
+    #modal-app-editor form > div[style*="grid-template-columns"],
+    #modal-cms-editor form > div[style*="grid-template-columns"] {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+    }
+
+    #modal-app-editor > div,
+    #modal-app-download-hud > div,
+    #modal-app-audit > div,
+    #modal-cms-editor > div {
+        padding: 18px 14px !important;
+        border-radius: 16px !important;
+        max-height: 92vh !important;
+        overflow-y: auto !important;
+    }
+
+    #modal-app-editor input,
+    #modal-app-editor textarea,
+    #modal-app-editor select,
+    #modal-cms-editor input,
+    #modal-cms-editor textarea,
+    #modal-cms-editor select {
+        font-size: 16px !important;
+    }
+
+    #modal-app-editor form > div:last-child,
+    #modal-cms-editor form > div:last-child {
+        flex-direction: column-reverse !important;
+    }
+
+    #modal-app-editor form > div:last-child button,
+    #modal-cms-editor form > div:last-child button {
+        width: 100% !important;
+        min-height: 44px !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .wrapper {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+    }
+
+    .logo-icon {
+        width: 30px !important;
+        height: 30px !important;
+    }
+
+    .logo-text {
+        font-size: clamp(0.72rem, 3.1vw, 0.88rem) !important;
+    }
+
+    .btn-nav-register span:first-child,
+    .btn-nav-login span:first-child {
+        display: none !important;
+    }
+
+    .btn-nav-register,
+    .btn-nav-login,
+    .btn-nav-upload {
+        padding: 6px 10px !important;
+        font-size: 0.72rem !important;
+    }
+
+    #user-nav-name,
+    #user-nav-role {
+        display: none !important;
+    }
+
+    .card > .card-content > div[style*="display: flex"] {
+        flex-direction: column !important;
+    }
+
+    .card > .card-content > div[style*="display: flex"] button {
+        width: 100% !important;
+        justify-content: center !important;
+    }
 }
 
 

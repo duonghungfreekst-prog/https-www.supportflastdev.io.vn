@@ -11,7 +11,7 @@
         /* 2. UNIVERSAL 3D TILT ENGINE TOÀN TRANG (Event Delegation Mọi Thẻ Card Tĩnh & Động) */
         if (!isTouchScreen) {
             let activeTiltCard = null;
-            const tiltSelector = '.card, .featured-app-card, .gemini-poster-card, .rating-bento-card, .review-item-card, .inline-review-card, .tech-release-node';
+            const tiltSelector = '.card, .featured-app-card, .rating-bento-card, .review-item-card, .inline-review-card, .tech-release-node';
 
             document.addEventListener('mousemove', (e) => {
                 const card = e.target.closest(tiltSelector);
@@ -502,7 +502,7 @@
                 }
             } catch (e) {}
 
-            // Cập nhật trạng thái active trên các phím nổi Navbar
+            // Cập nhật trạng thái active trên các phím nổi Navbar và Mobile Bottom Nav
             document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
             if (navElem && typeof navElem.classList !== 'undefined') {
                 navElem.classList.add('active');
@@ -511,6 +511,9 @@
                 const targetNav = document.getElementById(navId);
                 if (targetNav) targetNav.classList.add('active');
             }
+            document.querySelectorAll('#mobile-bottom-nav .mobile-nav-item[data-view]').forEach(item => {
+                item.classList.toggle('active', item.getAttribute('data-view') === viewKey);
+            });
 
             // Ẩn tất cả các view khác, chỉ hiển thị duy nhất view được chọn
             document.querySelectorAll('.app-view').forEach(view => view.classList.remove('active'));
@@ -6913,27 +6916,6 @@ function renderCyberRadarEmptyState(options) {
                 }
             }
         }, { passive: true });
-
-        // Hỗ trợ phím Spacebar cho nút Zalo nổi khi đạt focus bàn phím (A11y WAI-ARIA)
-        (function initFloatingZaloA11y() {
-            function bindZaloKey() {
-                const zaloFloatingBtn = document.getElementById('floating-zalo-btn');
-                if (zaloFloatingBtn && !zaloFloatingBtn.__a11yBound) {
-                    zaloFloatingBtn.__a11yBound = true;
-                    zaloFloatingBtn.addEventListener('keydown', function(e) {
-                        if (e.key === ' ' || e.key === 'Spacebar' || e.code === 'Space') {
-                            e.preventDefault();
-                            zaloFloatingBtn.click();
-                        }
-                    });
-                }
-            }
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', bindZaloKey);
-            } else {
-                bindZaloKey();
-            }
-        })();
 
         /* ======================================================== */
         /* MODULE: ANYCAST CDN FAST-DOWNLOAD HUD SYSTEM             */
