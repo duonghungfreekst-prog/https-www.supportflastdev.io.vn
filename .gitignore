@@ -46,6 +46,7 @@ secrets.json
 # 2. Cơ sở dữ liệu & Runtime Data (Rule PHAN 1.4)
 *.db
 *.sql
+!cloudflare/schema.sql
 data/*.sql
 *.db-shm
 *.db-wal

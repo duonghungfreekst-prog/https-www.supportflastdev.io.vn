@@ -2312,7 +2312,7 @@
                 saveBtn.disabled = true;
                 saveBtn.innerHTML = selectedFile
                     ? '<span>⏳</span> <span>Đang tải tệp bộ cài lên...</span>'
-                    : '<span>⏳</span> <span>Đang lưu vào CSDL SQLite Cloud...</span>';
+                    : '<span>⏳</span> <span>Đang lưu vào Cloudflare D1 SQLite...</span>';
             }
 
             try {
