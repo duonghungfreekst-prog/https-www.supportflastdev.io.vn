@@ -2041,11 +2041,164 @@
         /* ======================================================== */
         let currentAuditTarget = null;
         let auditTimerInterval = null;
+        window.__pendingAppUploadFile = null;
+
+        const ALLOWED_APP_PACKAGE_EXTS = ['.exe', '.zip', '.msix', '.dmg', '.deb', '.apk', '.appx', '.msi', '.pkg', '.tar', '.gz', '.rpm'];
+        const MAX_APP_PACKAGE_BYTES = 500 * 1024 * 1024;
+
+        function formatAppFileSize(bytes) {
+            if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+
+        function getAdminAuthToken() {
+            return sessionStorage.getItem('cloudpool_jwt_token') ||
+                localStorage.getItem('cloudpool_jwt_token') ||
+                localStorage.getItem('sf_admin_token') ||
+                localStorage.getItem('token') || '';
+        }
+
+        function clearAppEditorFile() {
+            window.__pendingAppUploadFile = null;
+            const fileInput = document.getElementById('app-edit-file');
+            if (fileInput) fileInput.value = '';
+            const infoEl = document.getElementById('app-edit-file-info');
+            if (infoEl) infoEl.style.display = 'none';
+            const nameLbl = document.getElementById('app-edit-file-name-label');
+            if (nameLbl) nameLbl.textContent = '';
+            const sizeLbl = document.getElementById('app-edit-file-size-label');
+            if (sizeLbl) sizeLbl.textContent = '';
+            const progressWrap = document.getElementById('app-edit-upload-progress-wrap');
+            if (progressWrap) progressWrap.style.display = 'none';
+            const bar = document.getElementById('app-edit-upload-bar');
+            if (bar) bar.style.width = '0%';
+            const pct = document.getElementById('app-edit-upload-percent');
+            if (pct) pct.textContent = '0%';
+        }
+
+        function handleAppEditorFileSelect(fileList) {
+            const errEl = document.getElementById('app-edit-error');
+            if (errEl) errEl.style.display = 'none';
+            if (!fileList || fileList.length === 0) {
+                clearAppEditorFile();
+                return;
+            }
+            const file = fileList[0];
+            const dotIdx = file.name.lastIndexOf('.');
+            const ext = dotIdx >= 0 ? file.name.slice(dotIdx).toLowerCase() : '';
+            if (!ALLOWED_APP_PACKAGE_EXTS.includes(ext)) {
+                clearAppEditorFile();
+                if (errEl) {
+                    errEl.textContent = `Định dạng tệp '${ext || 'không xác định'}' không được hỗ trợ. Chỉ chấp nhận: ${ALLOWED_APP_PACKAGE_EXTS.join(', ')}.`;
+                    errEl.style.display = 'block';
+                }
+                return;
+            }
+            if (file.size > MAX_APP_PACKAGE_BYTES) {
+                clearAppEditorFile();
+                if (errEl) {
+                    errEl.textContent = `Tệp vượt quá giới hạn tối đa 500 MB (kích thước hiện tại: ${formatAppFileSize(file.size)}).`;
+                    errEl.style.display = 'block';
+                }
+                return;
+            }
+
+            window.__pendingAppUploadFile = file;
+            const filenameInput = document.getElementById('app-edit-filename');
+            if (filenameInput) filenameInput.value = file.name;
+
+            const nameInput = document.getElementById('app-edit-name');
+            if (nameInput && !nameInput.value.trim()) {
+                nameInput.value = dotIdx > 0 ? file.name.slice(0, dotIdx).replace(/[_-]+/g, ' ').trim() : file.name;
+            }
+
+            const platformInput = document.getElementById('app-edit-platform');
+            if (platformInput) {
+                const curPlatform = platformInput.value.trim();
+                const isDefaultPlatform = !curPlatform || curPlatform === 'Windows, macOS, Linux' || curPlatform === 'Windows';
+                if (isDefaultPlatform) {
+                    if (ext === '.apk') platformInput.value = 'Android';
+                    else if (ext === '.dmg' || ext === '.pkg') platformInput.value = 'macOS';
+                    else if (ext === '.deb' || ext === '.rpm') platformInput.value = 'Linux';
+                    else if (ext === '.exe' || ext === '.msi' || ext === '.msix' || ext === '.appx') platformInput.value = 'Windows';
+                }
+            }
+
+            const nameLbl = document.getElementById('app-edit-file-name-label');
+            if (nameLbl) nameLbl.textContent = file.name;
+            const sizeLbl = document.getElementById('app-edit-file-size-label');
+            if (sizeLbl) sizeLbl.textContent = `(${formatAppFileSize(file.size)})`;
+            const infoEl = document.getElementById('app-edit-file-info');
+            if (infoEl) infoEl.style.display = 'flex';
+        }
+
+        function handleAppEditorDragOver(event) {
+            event.preventDefault();
+            const dz = document.getElementById('app-edit-dropzone');
+            if (dz) {
+                dz.style.borderColor = '#00e5ff';
+                dz.style.background = 'rgba(0, 229, 255, 0.14)';
+            }
+        }
+
+        function handleAppEditorDragLeave(event) {
+            event.preventDefault();
+            const dz = document.getElementById('app-edit-dropzone');
+            if (dz) {
+                dz.style.borderColor = 'rgba(0, 229, 255, 0.45)';
+                dz.style.background = 'rgba(0, 229, 255, 0.05)';
+            }
+        }
+
+        function handleAppEditorDrop(event) {
+            event.preventDefault();
+            handleAppEditorDragLeave(event);
+            if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length > 0) {
+                handleAppEditorFileSelect(event.dataTransfer.files);
+            }
+        }
+
+        function uploadAppPackageWithProgress(formData, token, onProgress) {
+            return new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', '/api/apps/publish', true);
+                xhr.withCredentials = true;
+                xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+                if (token) {
+                    xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+                }
+                xhr.upload.onprogress = function (e) {
+                    if (e.lengthComputable && typeof onProgress === 'function') {
+                        onProgress(e.loaded, e.total);
+                    }
+                };
+                xhr.onload = function () {
+                    let data = {};
+                    try {
+                        data = JSON.parse(xhr.responseText || '{}');
+                    } catch (_) {
+                        data = { error: xhr.responseText || ('Lỗi máy chủ HTTP ' + xhr.status) };
+                    }
+                    resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, data });
+                };
+                xhr.onerror = function () {
+                    reject(new Error('Không thể kết nối máy chủ để tải tệp lên.'));
+                };
+                xhr.onabort = function () {
+                    reject(new Error('Quá trình tải tệp lên đã bị hủy.'));
+                };
+                xhr.send(formData);
+            });
+        }
 
         // 1. Mở modal chỉnh sửa thông tin ứng dụng
         function openEditAppModal(appId) {
             const modal = document.getElementById('modal-app-editor');
             if (!modal) return;
+            modal.dataset.mode = 'edit';
+            clearAppEditorFile();
 
             const card = document.getElementById('app-card-' + appId) || document.querySelector(`[data-app-id="${appId}"]`);
             const errEl = document.getElementById('app-edit-error');
@@ -2054,6 +2207,7 @@
             document.getElementById('modal-editor-title').textContent = 'Chỉnh Sửa Thông Tin Ứng Dụng';
             document.getElementById('btn-save-app-editor').innerHTML = '<span>💾</span> <span>Lưu Thay Đổi Vào Kho</span>';
 
+            const dlInput = document.getElementById('app-edit-download-url');
             if (card) {
                 document.getElementById('app-edit-id').value = card.getAttribute('data-app-id') || appId;
                 document.getElementById('app-edit-name').value = card.getAttribute('data-app-name') || '';
@@ -2066,6 +2220,10 @@
                 document.getElementById('modal-editor-icon-preview').textContent = icon;
                 document.getElementById('app-edit-filename').value = card.getAttribute('data-app-filename') || '';
                 document.getElementById('app-edit-desc').value = card.getAttribute('data-app-desc') || '';
+                if (dlInput) {
+                    const existingDl = card.getAttribute('data-app-download-url') || '';
+                    dlInput.value = /^https?:\/\//i.test(existingDl) ? existingDl : '';
+                }
             } else {
                 document.getElementById('app-edit-id').value = appId;
                 document.getElementById('app-edit-name').value = '';
@@ -2077,6 +2235,7 @@
                 document.getElementById('modal-editor-icon-preview').textContent = '💻';
                 document.getElementById('app-edit-filename').value = '';
                 document.getElementById('app-edit-desc').value = '';
+                if (dlInput) dlInput.value = '';
             }
 
             modal.style.display = 'flex';
@@ -2086,9 +2245,11 @@
         function openCreateAppModal() {
             const modal = document.getElementById('modal-app-editor');
             if (!modal) return;
+            modal.dataset.mode = 'create';
 
             const form = document.getElementById('form-app-editor');
             if (form) form.reset();
+            clearAppEditorFile();
 
             const errEl = document.getElementById('app-edit-error');
             if (errEl) errEl.style.display = 'none';
@@ -2109,11 +2270,14 @@
         function closeAppEditorModal() {
             const modal = document.getElementById('modal-app-editor');
             if (modal) modal.style.display = 'none';
+            clearAppEditorFile();
         }
 
-        // 4. Lưu thay đổi / thêm ứng dụng vào Aiven PostgreSQL Cloud qua API Go Engine
+        // 4. Lưu thay đổi / thêm ứng dụng (upload trực tiếp tệp lên /api/apps/publish hoặc cập nhật metadata qua /api/apps/update)
         async function saveAppEditorChanges(event) {
             event.preventDefault();
+            const modal = document.getElementById('modal-app-editor');
+            const isCreateMode = modal && modal.dataset.mode === 'create';
             const id = document.getElementById('app-edit-id').value.trim();
             const name = document.getElementById('app-edit-name').value.trim();
             const version = document.getElementById('app-edit-version').value.trim();
@@ -2121,123 +2285,151 @@
             const category = document.getElementById('app-edit-category').value.trim() || 'Ứng Dụng Tiện Ích';
             const platform = document.getElementById('app-edit-platform').value.trim() || 'Windows';
             const icon = document.getElementById('app-edit-icon').value.trim() || '🚀';
-            const filename = document.getElementById('app-edit-filename').value.trim() || (name.replace(/\s+/g, '') + '-' + version + '-Setup.exe');
+            const fileInput = document.getElementById('app-edit-file');
+            const selectedFile = window.__pendingAppUploadFile || (fileInput && fileInput.files && fileInput.files[0]) || null;
+            const downloadUrlInput = document.getElementById('app-edit-download-url');
+            const downloadUrl = downloadUrlInput ? downloadUrlInput.value.trim() : '';
+            const filename = (selectedFile ? selectedFile.name : '') || document.getElementById('app-edit-filename').value.trim() || (name.replace(/\s+/g, '') + '-' + version + '-Setup.exe');
             const desc = document.getElementById('app-edit-desc').value.trim() || 'Chưa có mô tả chi tiết.';
 
             const errEl = document.getElementById('app-edit-error');
             const saveBtn = document.getElementById('btn-save-app-editor');
+            const progressWrap = document.getElementById('app-edit-upload-progress-wrap');
+            const progressBar = document.getElementById('app-edit-upload-bar');
+            const progressPct = document.getElementById('app-edit-upload-percent');
+            const progressStatus = document.getElementById('app-edit-upload-status');
             if (errEl) errEl.style.display = 'none';
+
+            if (!selectedFile && downloadUrl && !/^https?:\/\//i.test(downloadUrl)) {
+                if (errEl) {
+                    errEl.textContent = 'Link tải ngoài phải bắt đầu bằng http:// hoặc https://.';
+                    errEl.style.display = 'block';
+                }
+                return;
+            }
 
             if (saveBtn) {
                 saveBtn.disabled = true;
-                saveBtn.innerHTML = '<span>⏳</span> <span>Đang lưu vào CSDL Aiven PostgreSQL...</span>';
+                saveBtn.innerHTML = selectedFile
+                    ? '<span>⏳</span> <span>Đang tải tệp bộ cài lên...</span>'
+                    : '<span>⏳</span> <span>Đang lưu vào CSDL Aiven PostgreSQL...</span>';
             }
 
             try {
-                const payload = {
-                    id: id,
-                    name: name,
-                    version: version,
-                    author: author,
-                    category: category,
-                    platform: platform,
-                    file_name: filename,
-                    desc: desc,
-                    icon: icon,
-                    status: 'published'
-                };
+                const token = getAdminAuthToken();
+                let resOk = false;
+                let data = {};
 
-                const res = await fetch('/api/apps/update', {
-                    method: 'POST',
-                    headers: {
+                if (selectedFile) {
+                    const formData = new FormData();
+                    formData.append('id', id);
+                    formData.append('name', name);
+                    formData.append('version', version);
+                    formData.append('author', author);
+                    formData.append('category', category);
+                    formData.append('platform', platform);
+                    formData.append('desc', desc);
+                    formData.append('package', selectedFile);
+
+                    if (progressWrap) progressWrap.style.display = 'block';
+                    if (progressBar) progressBar.style.width = '0%';
+                    if (progressPct) progressPct.textContent = '0%';
+                    if (progressStatus) progressStatus.textContent = `Đang tải lên ${selectedFile.name}...`;
+
+                    const uploadRes = await uploadAppPackageWithProgress(formData, token, (loaded, total) => {
+                        const percent = total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 0;
+                        if (progressBar) progressBar.style.width = percent + '%';
+                        if (progressPct) progressPct.textContent = percent + '%';
+                        if (progressStatus) {
+                            progressStatus.textContent = percent >= 100
+                                ? 'Đang kiểm tra chữ ký tệp & lưu vào CSDL...'
+                                : `Đang tải lên (${formatAppFileSize(loaded)} / ${formatAppFileSize(total)})`;
+                        }
+                    });
+                    resOk = uploadRes.ok;
+                    data = uploadRes.data;
+                } else {
+                    const payload = {
+                        id: id,
+                        name: name,
+                        version: version,
+                        author: author,
+                        category: category,
+                        platform: platform,
+                        file_name: filename,
+                        desc: desc,
+                        icon: icon,
+                        status: 'published'
+                    };
+                    if (downloadUrl) {
+                        payload.download_url = downloadUrl;
+                    }
+
+                    const headers = {
                         'Content-Type': 'application/json',
                         'X-Requested-With': 'XMLHttpRequest'
-                    },
-                    body: JSON.stringify(payload)
-                });
+                    };
+                    if (token) {
+                        headers['Authorization'] = 'Bearer ' + token;
+                    }
 
-                const data = await res.json();
-                if (res.ok && data.status === 'success') {
-                    // Cập nhật DOM của thẻ app tương ứng
-                    let card = document.getElementById('app-card-' + id) || document.querySelector(`[data-app-id="${id}"]`);
-                    if (card) {
-                        card.setAttribute('data-app-name', name);
-                        card.setAttribute('data-app-version', version);
-                        card.setAttribute('data-app-author', author);
-                        card.setAttribute('data-app-category', category);
-                        card.setAttribute('data-app-platform', platform);
-                        card.setAttribute('data-app-icon', icon);
-                        card.setAttribute('data-app-filename', filename);
-                        card.setAttribute('data-app-desc', desc);
+                    const res = await fetch('/api/apps/update', {
+                        method: 'POST',
+                        headers: headers,
+                        credentials: 'include',
+                        body: JSON.stringify(payload)
+                    });
+                    resOk = res.ok;
+                    data = await res.json().catch(() => ({ error: 'Lỗi máy chủ HTTP ' + res.status }));
+                }
 
-                        const nameEl = document.getElementById('app-name-' + id) || card.querySelector('.app-info-title');
-                        if (nameEl) nameEl.textContent = name;
+                if (resOk && data.status === 'success') {
+                    const savedApp = Object.assign(
+                        {
+                            id: id,
+                            name: name,
+                            version: version,
+                            author: author,
+                            category: category,
+                            platform: platform,
+                            file_name: filename,
+                            desc: desc,
+                            download_url: downloadUrl || `/api/apps/download/${id}`
+                        },
+                        data.app || {},
+                        { icon: icon }
+                    );
 
-                        const devEl = document.getElementById('app-dev-' + id) || card.querySelector('.app-info-dev');
-                        if (devEl) devEl.textContent = `bởi ${author} • ${version}`;
-
-                        const descEl = document.getElementById('app-desc-' + id) || card.querySelector('p');
-                        if (descEl) descEl.textContent = desc;
-
-                        const iconEl = document.getElementById('app-icon-' + id) || card.querySelector('.app-icon');
-                        if (iconEl) iconEl.textContent = icon;
+                    const currentList = Array.isArray(window.__allLiveApps) && window.__allLiveApps.length > 0
+                        ? window.__allLiveApps.slice()
+                        : [];
+                    const existIdx = currentList.findIndex(item => item && item.id === savedApp.id);
+                    if (existIdx >= 0) {
+                        currentList[existIdx] = Object.assign({}, currentList[existIdx], savedApp);
                     } else {
-                        // Thêm app mới vào container
-                        const container = document.getElementById('featured-apps-container');
-                        if (container) {
-                            const newCard = document.createElement('div');
-                            newCard.className = 'featured-app-card';
-                            newCard.id = 'app-card-' + id;
-                            newCard.setAttribute('data-app-id', id);
-                            newCard.setAttribute('data-app-name', name);
-                            newCard.setAttribute('data-app-version', version);
-                            newCard.setAttribute('data-app-author', author);
-                            newCard.setAttribute('data-app-category', category);
-                            newCard.setAttribute('data-app-platform', platform);
-                            newCard.setAttribute('data-app-icon', icon);
-                            newCard.setAttribute('data-app-filename', filename);
-                            newCard.setAttribute('data-app-desc', desc);
+                        currentList.unshift(savedApp);
+                    }
+                    window.__allLiveApps = currentList;
 
-                            newCard.innerHTML = `
-                                <div>
-                                    <div class="app-card-header">
-                                        <div class="app-icon" id="app-icon-${id}" style="background: rgba(0, 229, 255, 0.1); border-color: rgba(0, 229, 255, 0.3);">${icon}</div>
-                                        <div>
-                                            <div class="app-info-title" id="app-name-${id}">${name}</div>
-                                            <div class="app-info-dev" id="app-dev-${id}">bởi ${author} • ${version}</div>
-                                        </div>
-                                    </div>
-                                    <p id="app-desc-${id}" style="color: #cbd5e1; font-size: 0.85rem; line-height: 1.5;">${desc}</p>
-                                    <div class="app-tags" id="app-tags-${id}">
-                                        <span class="app-tag">${platform}</span>
-                                        <span class="app-tag" style="color: #4ade80;">★ Mới (Đã Kiểm Định)</span>
-                                    </div>
-                                </div>
-                                <button class="btn-secondary" style="padding: 10px; width: 100%; justify-content: center; font-size: 0.88rem;" onclick="executeAgentAction('infra', 'agent_infra', 'Tải ứng dụng ${name} từ CDN')">
-                                    Tải Bộ Cài (${filename}) &rarr;
-                                </button>
-                                <div class="admin-app-actions admin-only" style="display: flex;">
-                                    <button class="btn-app-admin btn-app-edit" onclick="openEditAppModal('${id}')" title="Chỉnh sửa thông tin ứng dụng">
-                                        <span>✏️</span> <span>Sửa</span>
-                                    </button>
-                                    <button class="btn-app-admin btn-app-delete" onclick="confirmDeleteApp('${id}', '${name}')" title="Xóa ứng dụng khỏi kho">
-                                        <span>🗑️</span> <span>Xoá</span>
-                                    </button>
-                                </div>
-                            `;
-                            container.prepend(newCard);
-                        }
+                    if (typeof renderAllAppContainers === 'function') {
+                        renderAllAppContainers(currentList);
+                    }
+                    if (typeof loadLiveAppsFromAPI === 'function') {
+                        loadLiveAppsFromAPI().catch(() => {});
                     }
 
                     closeAppEditorModal();
-                    alert(`✅ Thành công! Đã lưu cập nhật ứng dụng '${name}' vào CSDL Aiven PostgreSQL.`);
+                    const successSuffix = selectedFile ? ` (kèm tệp ${savedApp.file_name}${savedApp.size_formatted ? ' - ' + savedApp.size_formatted : ''})` : '';
+                    alert(`✅ Thành công! Đã lưu ứng dụng '${savedApp.name}'${successSuffix} vào kho.`);
                 } else {
+                    if (progressWrap) progressWrap.style.display = 'none';
                     if (errEl) {
                         errEl.textContent = data.error || 'Lưu cập nhật thất bại. Vui lòng kiểm tra quyền quản trị.';
                         errEl.style.display = 'block';
                     }
                 }
             } catch (err) {
+                if (progressWrap) progressWrap.style.display = 'none';
                 if (errEl) {
                     errEl.textContent = 'Lỗi kết nối máy chủ: ' + err.message;
                     errEl.style.display = 'block';
@@ -2245,7 +2437,9 @@
             } finally {
                 if (saveBtn) {
                     saveBtn.disabled = false;
-                    saveBtn.innerHTML = '<span>💾</span> <span>Lưu Thay Đổi Vào Kho</span>';
+                    saveBtn.innerHTML = isCreateMode
+                        ? '<span>➕</span> <span>Thêm Ứng Dụng Vào Kho</span>'
+                        : '<span>💾</span> <span>Lưu Thay Đổi Vào Kho</span>';
                 }
             }
         }
@@ -2369,6 +2563,7 @@
                      data-app-desc="${escapeHtml(app.desc)}" 
                      data-app-author="${escapeHtml(app.author)}" 
                      data-app-filename="${escapeHtml(app.file_name)}" 
+                     data-app-download-url="${escapeHtml(app.download_url || '')}" 
                      data-app-icon="${icon}">
 
                     <!-- Lớp Border Beam & Spotlight -->

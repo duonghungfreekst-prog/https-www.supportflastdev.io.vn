@@ -110,7 +110,7 @@ CREATE TABLE IF NOT EXISTS apps (
     version TEXT NOT NULL,
     platform TEXT,
     category TEXT,
-    desc TEXT,
+    "desc" TEXT,
     file_name TEXT,
     size_bytes INTEGER,
     size_formatted TEXT,
@@ -1415,7 +1415,7 @@ func RecordRevokedToken(tokenHash string, expiresAt time.Time) error {
 	nowStr := time.Now().Format(time.RFC3339)
 
 	var query string
-	if ActiveDriver() == "postgres" || ActiveDriver() == "mysql" {
+	if ActiveDriver() == "mysql" {
 		query = `
 			INSERT INTO revoked_tokens (token_hash, expires_at, revoked_at)
 			VALUES (?, ?, ?)

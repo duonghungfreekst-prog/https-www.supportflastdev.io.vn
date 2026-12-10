@@ -284,7 +284,7 @@ func SaveApp(a AppItem) error {
 	}
 
 	var query string
-	if database.ActiveDriver() == "postgres" || database.ActiveDriver() == "mysql" {
+	if database.ActiveDriver() == "mysql" {
 		query = `
 			INSERT INTO apps (
 				id, name, version, platform, category, ` + "`desc`" + `, file_name,
@@ -368,7 +368,7 @@ func SaveApps(apps []AppItem) error {
 	defer tx.Rollback()
 
 	var query string
-	if database.ActiveDriver() == "postgres" || database.ActiveDriver() == "mysql" {
+	if database.ActiveDriver() == "mysql" {
 		query = `
 			INSERT INTO apps (
 				id, name, version, platform, category, ` + "`desc`" + `, file_name,
@@ -665,7 +665,7 @@ func GenerateNewKey(name string, daysValid int) (KeyItem, error) {
 		h := sha256.Sum256([]byte(item.Key))
 		hashHex := hex.EncodeToString(h[:])
 		permsJSON, _ := json.Marshal(item.Permissions)
-		if database.ActiveDriver() == "postgres" || database.ActiveDriver() == "mysql" {
+		if database.ActiveDriver() == "mysql" {
 			_, err := db.Exec(`
 				INSERT INTO api_keys (id, name, key_hash, prefix, status, permissions, created_at)
 				VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -673,16 +673,17 @@ func GenerateNewKey(name string, daysValid int) (KeyItem, error) {
 				item.ID, item.Name, hashHex, item.Prefix, item.Status, string(permsJSON), time.Now(),
 			)
 			if err != nil {
-				log.Printf("[ENGINE] [DATABASE] [WARN] Đồng bộ API key mới vào Aiven PostgreSQL thất bại: %v", err)
+				log.Printf("[ENGINE] [DATABASE] [WARN] Đồng bộ API key mới vào MySQL thất bại: %v", err)
 			}
 		} else {
 			_, err := db.Exec(`
-				INSERT OR REPLACE INTO api_keys (id, name, key_hash, prefix, status, permissions, created_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?)`,
+				INSERT INTO api_keys (id, name, key_hash, prefix, status, permissions, created_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?)
+				ON CONFLICT(id) DO UPDATE SET name = excluded.name, status = excluded.status, permissions = excluded.permissions`,
 				item.ID, item.Name, hashHex, item.Prefix, item.Status, string(permsJSON), time.Now(),
 			)
 			if err != nil {
-				log.Printf("[ENGINE] [DATABASE] [WARN] Đồng bộ API key mới vào SQLite thất bại: %v", err)
+				log.Printf("[ENGINE] [DATABASE] [WARN] Đồng bộ API key mới vào PostgreSQL thất bại: %v", err)
 			}
 		}
 	}
@@ -699,16 +700,19 @@ func PublishHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 1. Bắt buộc xác thực API Key — KHÔNG cho phép tải lên ẩn danh (Rule 3.2)
-	// LỖ HỔNG ĐÃ VÁ: Điều kiện cũ `token != "" && !valid` cho phép upload không cần token.
+	// 1. Bắt buộc xác thực Admin JWT hoặc API Key hợp lệ — KHÔNG cho phép tải lên ẩn danh (Rule 3.2)
 	token := ExtractToken(r)
-	if !VerifyAPIKey(token) {
+	callerUser, authed := GetUserFromToken(token)
+	isAdmin := authed && callerUser != nil && callerUser.Role == "admin"
+	hasValidAPIKey := VerifyAPIKey(token)
+	if !isAdmin && !hasValidAPIKey {
 		clientIP := r.Header.Get("CF-Connecting-IP")
 		if clientIP == "" {
 			clientIP = r.RemoteAddr
 		}
-		log.Printf("[ENGINE] [SECURITY] [UNAUTHORIZED] Publish attempt rejected — no valid API Key. IP: %s", clientIP)
-		http.Error(w, `{"error":"Unauthorized: Yêu cầu API Key hợp lệ để xuất bản ứng dụng. Tham khảo /api/keys/generate."}`, http.StatusUnauthorized)
+		safeIP := strings.NewReplacer("\r", "", "\n", "").Replace(clientIP)
+		log.Printf("[ENGINE] [SECURITY] [UNAUTHORIZED] Publish attempt rejected — requires admin session or valid API Key. IP: %s", safeIP)
+		http.Error(w, `{"error":"Unauthorized: Chỉ Quản Trị Viên (Admin) hoặc API Key hợp lệ mới có quyền tải lên ứng dụng."}`, http.StatusUnauthorized)
 		return
 	}
 
@@ -720,6 +724,13 @@ func PublishHandler(w http.ResponseWriter, r *http.Request) {
 	if customID == "" {
 		customID = strings.TrimSpace(r.FormValue("app_id"))
 	}
+	if customID != "" {
+		customID = filepath.Base(strings.ReplaceAll(customID, "\\", "/"))
+		customID = strings.ReplaceAll(customID, "..", "")
+		if customID == "." || customID == "/" {
+			customID = ""
+		}
+	}
 	ticketID := customID
 	if ticketID == "" {
 		ticketID = fmt.Sprintf("APP-%d", time.Now().Unix()%9000+1000)
@@ -729,11 +740,31 @@ func PublishHandler(w http.ResponseWriter, r *http.Request) {
 	app.PublishedAt = time.Now().Format(time.RFC3339)
 	app.Downloads = 1
 
-	if token != "" {
-		if u, ok := GetUserFromToken(token); ok && u != nil {
-			app.UserID = u.ID
+	if authed && callerUser != nil {
+		app.UserID = callerUser.ID
+	}
+
+	// Giữ lại metadata sẵn có khi admin tải tệp phiên bản mới cho ứng dụng đã tồn tại
+	if customID != "" {
+		if db := database.GetDB(); db != nil {
+			var existingDownloads int
+			var existingVideo, existingGuide, existingUID string
+			rowErr := db.QueryRow(
+				"SELECT COALESCE(downloads, 0), COALESCE(video_url, ''), COALESCE(guide, ''), COALESCE(user_id, '') FROM apps WHERE id = ?",
+				customID,
+			).Scan(&existingDownloads, &existingVideo, &existingGuide, &existingUID)
+			if rowErr == nil {
+				app.Downloads = existingDownloads
+				app.VideoURL = existingVideo
+				app.Guide = existingGuide
+				if app.UserID == "" {
+					app.UserID = existingUID
+				}
+			}
 		}
 	}
+
+	var uploadedFilePath string
 
 	contentType := r.Header.Get("Content-Type")
 
@@ -766,8 +797,12 @@ func PublishHandler(w http.ResponseWriter, r *http.Request) {
 		if app.Author == "" {
 			app.Author = "Nhà Phát Triển"
 		}
-		app.VideoURL = strings.TrimSpace(r.FormValue("video_url"))
-		app.Guide = strings.TrimSpace(r.FormValue("guide"))
+		if videoURL := strings.TrimSpace(r.FormValue("video_url")); videoURL != "" {
+			app.VideoURL = videoURL
+		}
+		if guide := strings.TrimSpace(r.FormValue("guide")); guide != "" {
+			app.Guide = guide
+		}
 
 		file, header, err := r.FormFile("pkg_file")
 		if err != nil {
@@ -820,22 +855,34 @@ func PublishHandler(w http.ResponseWriter, r *http.Request) {
 			savePath := filepath.Join(getStorageDir(), fmt.Sprintf("%s_%s", ticketID, safeFileName))
 			outFile, err := os.Create(savePath)
 			if err != nil {
-				http.Error(w, `{"error":"Cannot create storage file"}`, http.StatusInternalServerError)
+				log.Printf("[ENGINE] [REGISTRY] [ERROR] Cannot create storage file for %s: %v", strings.NewReplacer("\r", "", "\n", "").Replace(ticketID), err)
+				http.Error(w, `{"error":"Không thể tạo tệp lưu trữ trên máy chủ."}`, http.StatusInternalServerError)
 				return
 			}
-			defer outFile.Close()
 
 			hasher := sha256.New()
 			multiWriter := io.MultiWriter(outFile, hasher)
 
 			writtenBytes, err := io.Copy(multiWriter, file)
-			if err != nil {
-				http.Error(w, `{"error":"Error writing package file"}`, http.StatusInternalServerError)
+			closeErr := outFile.Close()
+			if err != nil || closeErr != nil {
+				_ = os.Remove(savePath)
+				log.Printf("[ENGINE] [REGISTRY] [ERROR] Error writing package file for %s: copy=%v close=%v", strings.NewReplacer("\r", "", "\n", "").Replace(ticketID), err, closeErr)
+				http.Error(w, `{"error":"Lỗi khi ghi tệp bộ cài lên máy chủ."}`, http.StatusInternalServerError)
 				return
 			}
+			uploadedFilePath = savePath
 
 			app.SizeBytes = writtenBytes
-			app.SizeFormatted = fmt.Sprintf("%.1f MB", float64(writtenBytes)/(1024*1024))
+			if writtenBytes < 1024*1024 {
+				kb := float64(writtenBytes) / 1024
+				if kb < 0.1 && writtenBytes > 0 {
+					kb = 0.1
+				}
+				app.SizeFormatted = fmt.Sprintf("%.1f KB", kb)
+			} else {
+				app.SizeFormatted = fmt.Sprintf("%.1f MB", float64(writtenBytes)/(1024*1024))
+			}
 			app.SHA256 = hex.EncodeToString(hasher.Sum(nil))
 			app.DownloadURL = fmt.Sprintf("/api/apps/download/%s", ticketID)
 		} else {
@@ -905,9 +952,13 @@ func PublishHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 4. Lưu trực tiếp vào CSDL SQLite bằng Prepared Statement
+	// 4. Lưu trực tiếp vào CSDL bằng Prepared Statement
 	if err := SaveApp(app); err != nil {
-		log.Printf("[ENGINE] [REGISTRY] [ERROR] Cannot save app %s into SQLite: %v", app.ID, err)
+		if uploadedFilePath != "" {
+			_ = os.Remove(uploadedFilePath)
+		}
+		safeID := strings.NewReplacer("\r", "", "\n", "").Replace(app.ID)
+		log.Printf("[ENGINE] [REGISTRY] [ERROR] Cannot save app %s into database: %v", safeID, err)
 		http.Error(w, fmt.Sprintf(`{"error":"Cannot save app to registry database: %v"}`, err), http.StatusInternalServerError)
 		return
 	}

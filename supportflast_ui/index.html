@@ -2104,8 +2104,44 @@
                 </div>
 
                 <div style="margin-bottom: 14px;">
-                    <label style="display: block; color: #cbd5e1; font-size: 0.82rem; font-weight: 600; margin-bottom: 6px;">Tên Tệp Bộ Cài (File Name)</label>
-                    <input type="text" id="app-edit-filename" placeholder="Tệp setup .exe, .msi, .dmg, .apk..." style="width: 100%; padding: 10px 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; color: #fff; font-size: 0.9rem; outline: none; transition: border-color 0.2s; font-family: monospace;" onfocus="this.style.borderColor='#00e5ff'" onblur="this.style.borderColor='rgba(255, 255, 255, 0.15)'">
+                    <label style="display: block; color: #cbd5e1; font-size: 0.82rem; font-weight: 600; margin-bottom: 6px;">Tải Lên Tệp Bộ Cài (Tối đa 500 MB)</label>
+                    <input type="file" id="app-edit-file" accept=".exe,.zip,.msix,.dmg,.deb,.apk,.appx,.msi,.pkg,.tar,.gz,.rpm" style="display: none;" onchange="handleAppEditorFileSelect(this.files)">
+                    <div id="app-edit-dropzone" onclick="document.getElementById('app-edit-file').click()" ondragover="handleAppEditorDragOver(event)" ondragleave="handleAppEditorDragLeave(event)" ondrop="handleAppEditorDrop(event)" style="border: 1.5px dashed rgba(0, 229, 255, 0.45); background: rgba(0, 229, 255, 0.05); border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; cursor: pointer; transition: all 0.2s;">
+                        <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                            <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(0, 229, 255, 0.14); border: 1px solid rgba(0, 229, 255, 0.35); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0;">📤</div>
+                            <div style="min-width: 0;">
+                                <div style="color: #f8fafc; font-size: 0.86rem; font-weight: 700;">Nhấn để chọn hoặc kéo thả tệp ứng dụng vào đây</div>
+                                <div style="color: #94a3b8; font-size: 0.74rem; margin-top: 2px;">Hỗ trợ: .apk, .exe, .msi, .zip, .msix, .dmg, .pkg, .deb, .rpm, .tar, .gz, .appx</div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="event.stopPropagation(); document.getElementById('app-edit-file').click();" style="padding: 8px 14px; background: rgba(0, 229, 255, 0.16); border: 1px solid rgba(0, 229, 255, 0.55); border-radius: 8px; color: #00e5ff; font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap;">Chọn Tệp...</button>
+                    </div>
+                    <div id="app-edit-file-info" style="display: none; margin-top: 8px; padding: 8px 12px; background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.35); border-radius: 8px; align-items: center; justify-content: space-between; gap: 10px;">
+                        <div style="color: #86efac; font-size: 0.8rem; font-family: monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                            <span>📦</span> <span id="app-edit-file-name-label"></span> <span id="app-edit-file-size-label" style="color: #cbd5e1; font-family: inherit;"></span>
+                        </div>
+                        <button type="button" onclick="clearAppEditorFile()" style="background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; font-size: 0.74rem; font-weight: 700; padding: 3px 9px; border-radius: 6px; cursor: pointer; flex-shrink: 0;">✕ Bỏ chọn</button>
+                    </div>
+                    <div id="app-edit-upload-progress-wrap" style="display: none; margin-top: 8px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: #00e5ff; margin-bottom: 4px; font-weight: 600;">
+                            <span id="app-edit-upload-status">Đang tải tệp lên máy chủ...</span>
+                            <span id="app-edit-upload-percent">0%</span>
+                        </div>
+                        <div style="width: 100%; height: 7px; background: rgba(255, 255, 255, 0.08); border-radius: 999px; overflow: hidden;">
+                            <div id="app-edit-upload-bar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #00e5ff, #3b82f6); transition: width 0.12s linear;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                    <div>
+                        <label style="display: block; color: #cbd5e1; font-size: 0.82rem; font-weight: 600; margin-bottom: 6px;">Tên Tệp Bộ Cài (File Name)</label>
+                        <input type="text" id="app-edit-filename" placeholder="Tự điền khi chọn tệp (.apk, .exe...)" style="width: 100%; padding: 10px 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; color: #fff; font-size: 0.88rem; outline: none; transition: border-color 0.2s; font-family: monospace;" onfocus="this.style.borderColor='#00e5ff'" onblur="this.style.borderColor='rgba(255, 255, 255, 0.15)'">
+                    </div>
+                    <div>
+                        <label style="display: block; color: #cbd5e1; font-size: 0.82rem; font-weight: 600; margin-bottom: 6px;">Hoặc Link Tải Ngoài (Tùy chọn)</label>
+                        <input type="url" id="app-edit-download-url" placeholder="https://.../bo-cai.apk" style="width: 100%; padding: 10px 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; color: #fff; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#00e5ff'" onblur="this.style.borderColor='rgba(255, 255, 255, 0.15)'">
+                    </div>
                 </div>
 
                 <div style="margin-bottom: 20px;">
@@ -2456,7 +2492,7 @@
     <!-- Hidden iframe để kích hoạt tải file ngầm mà không mở tab trắng -->
     <iframe id="app-silent-downloader-frame" style="display: none; width: 0; height: 0; border: none;" aria-hidden="true"></iframe>
 
-    <script src="/js/hub_core.js?v=20261125_0815"></script>
+    <script src="/js/hub_core.js?v=20261210_0805"></script>
 
     <!-- NÚT ZALO NỔI THƯỜNG TRỰC CẢ TRANG (GEMINI AI CORE STAR & ZALO CORNER BADGE - A11Y WCAG AAA) -->
     <a href="https://zalo.me/84342041517"
