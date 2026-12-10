@@ -532,6 +532,39 @@ func TestHandleHealthCheck(t *testing.T) {
 	}
 }
 
+func TestHealthCheck_DegradedStatusCodes(t *testing.T) {
+	t.Setenv("AIVEN_PG_URI", "")
+	t.Setenv("DATABASE_URL", "")
+	t.Setenv("POSTGRES_URI", "")
+	t.Setenv("POSTGRESQL_URI", "")
+	t.Setenv("PG_URI", "")
+	_ = database.CloseDB()
+	database.SetDBInstance(nil)
+
+	// 1. /api/health trả về HTTP 200 kèm status=degraded để Render không chặn deploy
+	reqHealth := httptest.NewRequest(http.MethodGet, "/api/health", nil)
+	rrHealth := httptest.NewRecorder()
+	HandleHealthCheck(rrHealth, reqHealth, false)
+	if rrHealth.Code != http.StatusOK {
+		t.Fatalf("/api/health khi DB nil kỳ vọng HTTP 200, nhận: %d", rrHealth.Code)
+	}
+	var bodyHealth map[string]interface{}
+	if err := json.Unmarshal(rrHealth.Body.Bytes(), &bodyHealth); err != nil {
+		t.Fatalf("Lỗi parse JSON /api/health: %v", err)
+	}
+	if bodyHealth["status"] != "degraded" {
+		t.Errorf("/api/health kỳ vọng status='degraded', nhận: %v", bodyHealth["status"])
+	}
+
+	// 2. /readyz vẫn trả về HTTP 503 khi DB chưa sẵn sàng
+	reqReady := httptest.NewRequest(http.MethodGet, "/readyz", nil)
+	rrReady := httptest.NewRecorder()
+	HandleHealthCheck(rrReady, reqReady, false)
+	if rrReady.Code != http.StatusServiceUnavailable {
+		t.Fatalf("/readyz khi DB nil kỳ vọng HTTP 503, nhận: %d", rrReady.Code)
+	}
+}
+
 func TestAllRoutesRegistrationNoPanic(t *testing.T) {
 	if database.GetPostgresURI() == "" {
 		t.Skip("Bỏ qua test do chưa cấu hình biến môi trường AIVEN_PG_URI (Hệ thống Zero-SQLite)")

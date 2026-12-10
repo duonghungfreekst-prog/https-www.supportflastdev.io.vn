@@ -461,9 +461,11 @@ func HandleHealthCheck(w http.ResponseWriter, r *http.Request, autoHTTPSEnabled 
 	}
 
 	// Readiness Probe & Healthcheck (Audit P1 & Resilient Zero-Crash):
-	// Trả về HTTP 200 OK khi CSDL đã sẵn sàng xử lý dữ liệu (kể cả chế độ SQLite fallback).
-	// Chỉ trả về HTTP 503 khi CSDL sập hoàn toàn (db == nil hoặc dbStatus != "connected").
-	if db == nil || dbStatus != "connected" {
+	// - /readyz (Readiness Probe): Trả về HTTP 503 khi CSDL chưa sẵn sàng.
+	// - /api/health & /health (Render/Docker Healthcheck): Luôn trả về HTTP 200 OK kèm JSON
+	//   "status": "degraded" và "database.status": "disconnected" để Render không chặn deploy bản mới
+	//   khi Aiven PostgreSQL tạm gián đoạn hoặc chờ cập nhật AIVEN_PG_URI.
+	if r.URL.Path == "/readyz" && (db == nil || dbStatus != "connected") {
 		w.WriteHeader(http.StatusServiceUnavailable)
 	} else {
 		w.WriteHeader(http.StatusOK)
