@@ -130,7 +130,7 @@ func BootstrapWithDirs(customDataDir, customStorageDir, customEnvDir string) (re
 			if res.KeysDir == "" {
 				res.KeysDir = filepath.Join(res.DataDir, "keys")
 			}
-			res.MainDBPath = "aiven-postgres://cloud-cluster/defaultdb"
+			res.MainDBPath = filepath.Join(res.DataDir, "supportflast.db")
 			res.AdminUsername = "admin"
 			res.AdminUserCreated = true
 			err = nil // Phục hồi thành công, không chặn tiến trình khởi động
@@ -213,15 +213,36 @@ func BootstrapWithDirs(customDataDir, customStorageDir, customEnvDir string) (re
 	}
 	log.Printf("[BOOTSTRAP] [RSA] Cặp khóa RSA 2048-bit sẵn sàng tại: '%s'", keysDir)
 
-	// 5. Tự động khởi tạo CSDL Aiven PostgreSQL Cloud Cluster (Zero-SQLite, Zero-LibSQL)
-	log.Printf("[BOOTSTRAP] [DATABASE] Đang kết nối CSDL Aiven PostgreSQL Cloud Cluster...")
-	db, err := database.InitDB()
-	if err != nil {
-		log.Printf("[BOOTSTRAP] [DATABASE] [WARN] Chưa thể kết nối Aiven PostgreSQL Cloud Cluster (%v). Đang ở chế độ chờ kết nối...", err)
-		res.MainDBPath = "aiven-postgres://cloud-cluster/defaultdb"
-	} else {
-		log.Printf("[BOOTSTRAP] [DATABASE] Cơ sở dữ liệu Aiven PostgreSQL Cloud Cluster đã kết nối và sẵn sàng 100%%!")
-		res.MainDBPath = "aiven-postgres://cloud-cluster/defaultdb"
+	// 5. Tự động khởi tạo CSDL chính (Mặc định SQLite All-in-One tại dataDir, tùy chọn PostgreSQL nếu ép DB_DRIVER=postgres)
+	envDriver := strings.ToLower(strings.TrimSpace(os.Getenv("DB_DRIVER")))
+	var dbInitErr error
+	var db = database.GetDB()
+	if envDriver == "postgres" || envDriver == "postgresql" || envDriver == "aiven" {
+		log.Printf("[BOOTSTRAP] [DATABASE] Đang kết nối CSDL PostgreSQL...")
+		db, dbInitErr = database.InitDB()
+		if dbInitErr != nil {
+			log.Printf("[BOOTSTRAP] [DATABASE] [WARN] Chưa thể kết nối PostgreSQL (%v). Tự động fallback sang SQLite...", dbInitErr)
+		} else {
+			res.MainDBPath = database.MaskDBURI(database.GetPostgresURI())
+			log.Printf("[BOOTSTRAP] [DATABASE] Cơ sở dữ liệu PostgreSQL đã kết nối và sẵn sàng!")
+		}
+	}
+	if db == nil || dbInitErr != nil || (envDriver != "postgres" && envDriver != "postgresql" && envDriver != "aiven") {
+		mainDBPath := filepath.Join(dataDir, "supportflast.db")
+		db, err = database.InitDB(mainDBPath)
+		if err != nil {
+			log.Printf("[BOOTSTRAP] [DATABASE] [WARN] Khởi tạo SQLite tại '%s' thất bại (%v), thử dùng thư mục tạm...", mainDBPath, err)
+			tempDBPath := filepath.Join(os.TempDir(), "supportflast.db")
+			db, err = database.InitDB(tempDBPath)
+			if err != nil {
+				log.Printf("[BOOTSTRAP] [DATABASE] [ERROR] Không thể khởi tạo SQLite: %v", err)
+			} else {
+				res.MainDBPath = tempDBPath
+			}
+		} else {
+			res.MainDBPath = mainDBPath
+			log.Printf("[BOOTSTRAP] [DATABASE] Cơ sở dữ liệu SQLite All-in-One đã sẵn sàng tại '%s'!", mainDBPath)
+		}
 	}
 
 	// 6. Tự động kiểm tra và khởi tạo dữ liệu trong CSDL nếu kết nối đã sẵn sàng
@@ -241,9 +262,16 @@ func BootstrapWithDirs(customDataDir, customStorageDir, customEnvDir string) (re
 			log.Println("[BOOTSTRAP] [CLEANUP] Đã dọn sạch toàn bộ đánh giá ảo/mẫu khỏi cơ sở dữ liệu.")
 		}
 
-		// Tự động xóa vĩnh viễn 6 bảng tàn dư và sequence của Router khỏi CSDL Cloud (sau khi Router đã tách sang F:\router)
-		if _, dropErr := db.Exec("DROP TABLE IF EXISTS omni_usage_history, omni_kv, omni_proxy_pools, omni_settings, omni_client_keys, omni_providers CASCADE; DROP SEQUENCE IF EXISTS omni_usage_history_id_seq CASCADE;"); dropErr == nil {
-			log.Println("[BOOTSTRAP] [CLEANUP] Đã xóa hoàn toàn 6 bảng tàn dư của Router khỏi CSDL Aiven PostgreSQL.")
+		// Tự động xóa các bảng tàn dư của Router (hỗ trợ cả PostgreSQL và SQLite)
+		if database.ActiveDriver() == "postgres" {
+			if _, dropErr := db.Exec("DROP TABLE IF EXISTS omni_usage_history, omni_kv, omni_proxy_pools, omni_settings, omni_client_keys, omni_providers CASCADE; DROP SEQUENCE IF EXISTS omni_usage_history_id_seq CASCADE;"); dropErr == nil {
+				log.Println("[BOOTSTRAP] [CLEANUP] Đã xóa hoàn toàn 6 bảng tàn dư của Router khỏi CSDL PostgreSQL.")
+			}
+		} else {
+			legacyTables := []string{"omni_usage_history", "omni_kv", "omni_proxy_pools", "omni_settings", "omni_client_keys", "omni_providers"}
+			for _, tbl := range legacyTables {
+				_, _ = db.Exec("DROP TABLE IF EXISTS " + tbl)
+			}
 		}
 	} else {
 		log.Println("[BOOTSTRAP] [DATABASE] [WARN] Cơ sở dữ liệu tạm thời chưa sẵn sàng, bỏ qua dọn dẹp/seed ban đầu để tiến trình tiếp tục.")
@@ -276,12 +304,20 @@ func BootstrapWithDirs(customDataDir, customStorageDir, customEnvDir string) (re
 		}
 	} else {
 		log.Printf("[BOOTSTRAP] [STORAGE] Đang khởi tạo CSDL CloudPool Storage trên SQLite tại '%s'...", dataDir)
-		storageDB, err = cloudpoolStorage.NewDB(filepath.Join(dataDir, "cloudpool_metadata.db"))
+		primarySQLitePath := filepath.Join(dataDir, "cloudpool_metadata.db")
+		storageDB, err = cloudpoolStorage.NewDB(primarySQLitePath)
 		if err != nil {
-			log.Printf("[BOOTSTRAP] [STORAGE] [WARN] Thử dùng thư mục tạm: %v", err)
-			storageDB, _ = cloudpoolStorage.NewDB(filepath.Join(os.TempDir(), "cloudpool_metadata.db"))
+			log.Printf("[BOOTSTRAP] [STORAGE] [WARN] Khởi tạo SQLite tại '%s' thất bại (%v), thử dùng thư mục tạm...", primarySQLitePath, err)
+			tempSQLitePath := filepath.Join(os.TempDir(), "cloudpool_metadata.db")
+			storageDB, err = cloudpoolStorage.NewDB(tempSQLitePath)
+			if err != nil {
+				log.Printf("[BOOTSTRAP] [STORAGE] [ERROR] Không thể khởi tạo SQLite cục bộ: %v (tiến trình vẫn tiếp tục).", err)
+			} else {
+				res.CloudPoolDBPath = tempSQLitePath
+			}
+		} else {
+			res.CloudPoolDBPath = primarySQLitePath
 		}
-		res.CloudPoolDBPath = filepath.Join(dataDir, "cloudpool_metadata.db")
 	}
 
 	res.StorageDB = storageDB

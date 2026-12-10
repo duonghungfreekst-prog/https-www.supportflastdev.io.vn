@@ -646,7 +646,7 @@ func main() {
 			DataDir:    ResolveDataDir(),
 			StorageDir: ResolveStorageDir(),
 			KeysDir:    filepath.Join(ResolveDataDir(), "keys"),
-			MainDBPath: "aiven-postgres://cloud-cluster/defaultdb",
+			MainDBPath: filepath.Join(ResolveDataDir(), "supportflast.db"),
 		}
 	}
 

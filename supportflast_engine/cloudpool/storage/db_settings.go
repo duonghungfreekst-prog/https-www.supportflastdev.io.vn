@@ -190,13 +190,13 @@ func (s *DB) listAccountsFromDB() ([]models.Account, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
+	masterKey := s.getMasterKey()
 	rows, err := s.db.Query(`SELECT id, email, name, avatar_url, auth_type, credentials_json, token_json, root_folder_id, total_quota_bytes, used_quota_bytes, free_quota_bytes, status, last_error, created_at, updated_at FROM accounts ORDER BY email ASC`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	masterKey := s.getMasterKey()
 	list := make([]models.Account, 0)
 	for rows.Next() {
 		var a models.Account

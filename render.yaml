@@ -36,8 +36,13 @@ services:
     env: docker
     dockerfilePath: ./Dockerfile
     dockerContext: ./
-    plan: free
+    plan: starter
     region: singapore
+    # Persistent Disk lưu toàn bộ SQLite (/app/data/*.db), khóa RSA và gói cài đặt (/app/data/storage)
+    disk:
+      name: supportflast-data
+      mountPath: /app/data
+      sizeGB: 5
     # Healthcheck HTTP kiểm tra định kỳ sức khỏe engine
     healthCheckPath: /api/health
     envVars:
@@ -53,7 +58,7 @@ services:
       - key: DOMAIN
         value: supportflastdev.io.vn
       - key: ALLOWED_ORIGINS
-        value: https://supportflastdev.io.vn,https://www.supportflastdev.io.vn,https://supportflastdev-io-vn.onrender.com
+        value: https://supportflastdev.io.vn,https://www.supportflastdev.io.vn,https://supportflastdev-io-vn.onrender.com,https://https-www-supportflastdev-io-vn.onrender.com
       # Cấu hình lưu trữ dữ liệu bền vững trên Persistent Disk
       - key: DATA_DIR
         value: /app/data
@@ -66,23 +71,11 @@ services:
         value: /app/supportflast_ui
       - key: JWT_KEYS_DIR
         value: /app/data/keys
-      # Cấu hình Cơ sở dữ liệu Aiven PostgreSQL Cloud Cluster
+      # Cấu hình Cơ sở dữ liệu SQLite All-in-One trên Persistent Disk (/app/data)
       - key: DB_DRIVER
-        value: postgres
+        value: sqlite
       - key: CLOUDPOOL_DB_DRIVER
-        value: postgres
-      - key: AIVEN_PG_URI
-        sync: false
-      - key: DATABASE_URL
-        sync: false
-      - key: PG_MAX_OPEN_CONNS
-        value: "8"
-      - key: PG_MAX_IDLE_CONNS
-        value: "3"
-      - key: PG_CONN_MAX_LIFETIME
-        value: "3m"
-      - key: PG_CONN_MAX_IDLE_TIME
-        value: "30s"
+        value: sqlite
       - key: ADMIN_USERNAME
         value: admin
       - key: ADMIN_PASSWORD

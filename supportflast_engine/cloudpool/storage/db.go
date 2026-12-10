@@ -41,10 +41,17 @@ func decodeOAuthDefault(data []byte, key byte) string {
 // ResolveDBPath phân giải đường dẫn database SQLite cho CloudPool
 func ResolveDBPath(customPath ...string) string {
 	if len(customPath) > 0 && strings.TrimSpace(customPath[0]) != "" {
-		return customPath[0]
+		p := strings.TrimSpace(customPath[0])
+		_ = os.MkdirAll(filepath.Dir(p), 0755)
+		return p
 	}
 	if envPath := strings.TrimSpace(os.Getenv("CLOUDPOOL_DB_PATH")); envPath != "" {
+		_ = os.MkdirAll(filepath.Dir(envPath), 0755)
 		return envPath
+	}
+	if dataDir := strings.TrimSpace(os.Getenv("DATA_DIR")); dataDir != "" {
+		_ = os.MkdirAll(dataDir, 0755)
+		return filepath.Join(dataDir, "cloudpool_metadata.db")
 	}
 	dataDir := filepath.Join(".", "data")
 	_ = os.MkdirAll(dataDir, 0755)
@@ -104,10 +111,10 @@ type DB struct {
 	cache   *cache.LRUCache
 }
 
-// Driver trả về loại cơ sở dữ liệu hiện hành ("postgres", "sqlite", "postgres")
+// Driver trả về loại cơ sở dữ liệu hiện hành ("sqlite", "postgres", "mysql")
 func (s *DB) Driver() string {
 	if s.driver == "" {
-		return "postgres"
+		return "sqlite"
 	}
 	return s.driver
 }
@@ -149,22 +156,20 @@ func (s *DB) SQLDB() *sql.DB {
 	return s.db
 }
 
-// NewDB khởi tạo đối tượng DB cho CloudPool.
-// Ưu tiên Aiven PostgreSQL (production) và tự động fallback sang SQLite nếu PostgreSQL chưa cấu hình/offline.
+// NewDB khởi tạo đối tượng DB cho CloudPool (mặc định SQLite All-in-One, tùy chọn PostgreSQL khi ép DB_DRIVER=postgres).
 func NewDB(dbPath string) (*DB, error) {
 	if strings.TrimSpace(dbPath) == "" {
 		envDriver := strings.ToLower(strings.TrimSpace(os.Getenv("CLOUDPOOL_DB_DRIVER")))
 		if envDriver == "" {
 			envDriver = strings.ToLower(strings.TrimSpace(os.Getenv("DB_DRIVER")))
 		}
-		if envDriver == "sqlite" || envDriver == "sqlite3" {
-			return NewDBWithConfig("sqlite", "", dbPath)
+		if envDriver == "postgres" || envDriver == "postgresql" || envDriver == "aiven" {
+			pgDB, err := NewDBWithConfig("postgres", "", "")
+			if err == nil {
+				return pgDB, nil
+			}
+			log.Printf("[CLOUDPOOL] [WARN] Kết nối PostgreSQL chưa sẵn sàng (%v). Tự động fallback sang SQLite...", err)
 		}
-		pgDB, err := NewDBWithConfig("postgres", "", "")
-		if err == nil {
-			return pgDB, nil
-		}
-		log.Printf("[CLOUDPOOL] [WARN] Kết nối Aiven PostgreSQL chưa sẵn sàng (%v). Tự động fallback sang SQLite...", err)
 		return NewDBWithConfig("sqlite", "", dbPath)
 	}
 	return NewDBWithConfig("sqlite", "", dbPath)
@@ -179,7 +184,7 @@ func NewDBWithConfig(driver string, dsn string, dbPath string) (*DB, error) {
 			normDriver = strings.ToLower(strings.TrimSpace(os.Getenv("DB_DRIVER")))
 		}
 		if normDriver == "" {
-			normDriver = "postgres"
+			normDriver = "sqlite"
 		}
 	}
 

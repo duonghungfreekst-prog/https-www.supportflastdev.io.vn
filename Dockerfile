@@ -64,7 +64,7 @@ RUN addgroup -S -g 10001 appgroup && \
 WORKDIR /app
 
 # Tạo cấu trúc thư mục cần thiết
-RUN mkdir -p /app/data /app/data/keys /app/storage/packages /app/supportflast_ui
+RUN mkdir -p /app/data /app/data/keys /app/data/storage/packages /app/storage/packages /app/supportflast_ui
 
 # Copy binary Go Monolith Engine đã biên dịch từ stage builder
 COPY --from=builder --chown=appuser:appgroup /build/supportflast /app/supportflast
@@ -104,18 +104,17 @@ RUN sed -i 's/\r$//' /app/entrypoint.sh && \
 # Chuyển sang non-root user bảo mật (UID 10001 - tuân thủ Rule 3.1 & Container Security Best Practices)
 USER appuser:appgroup
 
-# Các biến môi trường mặc định chuẩn cho Go Monolith Gateway Engine
+# Các biến môi trường mặc định chuẩn cho Go Monolith Gateway Engine (SQLite All-in-One trên /app/data)
 ENV PORT=8080 \
     HOST=0.0.0.0 \
     DOMAIN=supportflastdev.io.vn \
     DATA_DIR=/app/data \
-    STORAGE_DIR=/app/storage \
+    STORAGE_DIR=/app/data/storage \
     UI_DIR=/app/supportflast_ui \
     STATIC_DIR=/app/supportflast_ui \
     JWT_KEYS_DIR=/app/data/keys \
-    DB_DRIVER=postgres \
-    CLOUDPOOL_DB_DRIVER=postgres \
-    AIVEN_PG_URI="" \
+    DB_DRIVER=sqlite \
+    CLOUDPOOL_DB_DRIVER=sqlite \
     AI_ENGINE_URL=http://supportflast-ai:8000 \
     GOMEMLIMIT=384MiB \
     GOGC=80 \

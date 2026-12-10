@@ -31,13 +31,15 @@ services:
       - ENV=${ENV:-production}
       - GIN_MODE=${GIN_MODE:-release}
       - DATA_DIR=${DATA_DIR:-/app/data}
-      - STORAGE_DIR=${STORAGE_DIR:-/app/storage}
+      - STORAGE_DIR=${STORAGE_DIR:-/app/data/storage}
       - UI_DIR=${UI_DIR:-/app/supportflast_ui}
       - STATIC_DIR=${STATIC_DIR:-/app/supportflast_ui}
       - JWT_KEYS_DIR=${JWT_KEYS_DIR:-/app/data/keys}
+      - DB_DRIVER=${DB_DRIVER:-sqlite}
+      - CLOUDPOOL_DB_DRIVER=${CLOUDPOOL_DB_DRIVER:-sqlite}
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://supportflastdev.io.vn,https://www.supportflastdev.io.vn,http://localhost:8080,http://127.0.0.1:8080}
       - AI_ENGINE_URL=${AI_ENGINE_URL:-http://supportflast-ai:8000}
-      - TZ=
+      - TZ=${TZ:-Asia/Ho_Chi_Minh}
       - OPENROUTER_API_KEY=
       - OPENROUTER_BASE_URL=
       - GROQ_API_KEY=
@@ -46,7 +48,7 @@ services:
       - MISTRAL_BASE_URL=
       - CLOUDFLARE_API_TOKEN=
       - CLOUDFLARE_ACCOUNT_ID=
-      - CLOUDFLARE_BASE_URL=${TZ:-Asia/Ho_Chi_Minh}
+      - CLOUDFLARE_BASE_URL=
     ports:
       - "${HOST_PORT:-${PORT:-8080}}:8080"
     volumes:

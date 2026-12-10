@@ -243,9 +243,20 @@ func checkWritePermission(dirPath string) (bool, string) {
 	return true, "Có quyền Đọc/Ghi (Read/Write) hoàn toàn hợp lệ"
 }
 
-// isPostgres xác định hệ thống luôn sử dụng Aiven PostgreSQL Cloud (Zero-SQLite, Zero-LibSQL, Zero-TiDB)
+// isPostgres xác định kết nối hoặc cấu hình môi trường hiện tại có dùng PostgreSQL hay không.
 func isPostgres(db *sql.DB) bool {
-	return true
+	if db != nil {
+		return database.IsPostgres(db)
+	}
+	envDriver := strings.ToLower(strings.TrimSpace(os.Getenv("DB_DRIVER")))
+	switch envDriver {
+	case "postgres", "postgresql", "aiven":
+		return true
+	case "sqlite", "sqlite3":
+		return false
+	default:
+		return strings.TrimSpace(os.Getenv("PG_HOST")) != "" || database.GetPostgresURI() != ""
+	}
 }
 
 
@@ -359,6 +370,46 @@ func PerformDiagnostics() DiagnosticsResponse {
 					dbCheck.TotalTables = tableCount
 					dbCheck.Status = "ok"
 					dbCheck.Message = fmt.Sprintf("CSDL Aiven PostgreSQL Cloud hoạt động tối ưu: Phân tán Multi-Raft Cloud-Native (%d bảng)", tableCount)
+				}
+			}
+		}
+	} else {
+		dbCheck = DatabaseCheckResult{
+			Title:  "Cơ Sở Dữ Liệu SQLite All-in-One (WAL Mode)",
+			Driver: "sqlite",
+			DBPath: database.ResolveDBPath(),
+		}
+		if db == nil {
+			dbCheck.Status = "error"
+			dbCheck.Connected = false
+			dbCheck.Message = "Không thể kết nối hoặc khởi tạo CSDL SQLite hệ thống"
+		} else {
+			dbCheck.Connected = true
+			if err := db.Ping(); err != nil {
+				dbCheck.Status = "error"
+				dbCheck.Connected = false
+				dbCheck.Message = fmt.Sprintf("Ping CSDL SQLite thất bại: %v", err)
+			} else {
+				var journalMode string
+				_ = db.QueryRow("PRAGMA journal_mode;").Scan(&journalMode)
+				journalMode = strings.ToLower(strings.TrimSpace(journalMode))
+				dbCheck.JournalMode = journalMode
+				dbCheck.WALModeActive = (journalMode == "wal")
+
+				var fkEnabled int
+				_ = db.QueryRow("PRAGMA foreign_keys;").Scan(&fkEnabled)
+				dbCheck.ForeignKeysEnabled = (fkEnabled == 1)
+
+				var tableCount int
+				errQuery := db.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").Scan(&tableCount)
+				if errQuery != nil {
+					log.Printf("[ENGINE] [DIAGNOSTICS] [WARN] Đếm bảng SQLite thất bại: %v", errQuery)
+					dbCheck.Status = "warning"
+					dbCheck.Message = fmt.Sprintf("Kết nối SQLite thành công nhưng không thể đọc danh sách bảng: %v", errQuery)
+				} else {
+					dbCheck.TotalTables = tableCount
+					dbCheck.Status = "ok"
+					dbCheck.Message = fmt.Sprintf("CSDL SQLite All-in-One hoạt động tối ưu (%s, %d bảng)", strings.ToUpper(journalMode), tableCount)
 				}
 			}
 		}

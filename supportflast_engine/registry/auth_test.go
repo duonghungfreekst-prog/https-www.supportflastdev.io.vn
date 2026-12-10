@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -261,6 +262,15 @@ func TestPublicKeyHandler_Endpoint(t *testing.T) {
 }
 
 func TestChangePasswordHandler_And_SecurityPIN(t *testing.T) {
+	tempDir := t.TempDir()
+	t.Setenv("DB_DRIVER", "sqlite")
+	t.Setenv("DATA_DIR", tempDir)
+	_ = database.CloseDB()
+	if _, err := database.InitDB(filepath.Join(tempDir, "auth_cp_test.db")); err != nil {
+		t.Fatalf("Không thể khởi tạo SQLite cho test: %v", err)
+	}
+	defer database.CloseDB()
+
 	// Khởi tạo tài khoản test thông thường (developer / member)
 	nano := time.Now().UnixNano()
 	uid := fmt.Sprintf("usr-cp-%d", nano)
@@ -337,6 +347,15 @@ func TestChangePasswordHandler_And_SecurityPIN(t *testing.T) {
 }
 
 func TestRBAC_AdminIsolation_Strict(t *testing.T) {
+	tempDir := t.TempDir()
+	t.Setenv("DB_DRIVER", "sqlite")
+	t.Setenv("DATA_DIR", tempDir)
+	_ = database.CloseDB()
+	if _, err := database.InitDB(filepath.Join(tempDir, "auth_rbac_test.db")); err != nil {
+		t.Fatalf("Không thể khởi tạo SQLite cho test: %v", err)
+	}
+	defer database.CloseDB()
+
 	nano := time.Now().UnixNano()
 
 	// 1. Tạo tài khoản thông thường (developer / member)

@@ -19,6 +19,8 @@ primary_region = "sin"
   UI_DIR = "/app/supportflast_ui"
   STATIC_DIR = "/app/supportflast_ui"
   JWT_KEYS_DIR = "/app/data/keys"
+  DB_DRIVER = "sqlite"
+  CLOUDPOOL_DB_DRIVER = "sqlite"
 
 # Gắn kết Persistent Volume bảo lưu toàn vẹn cơ sở dữ liệu SQLite và kho packages
 [mounts]

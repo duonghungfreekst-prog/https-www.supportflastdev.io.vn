@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -12,22 +13,21 @@ import (
 	"supportflast_engine/database"
 )
 
-// setupIntegrationTestDB thiết lập cơ sở dữ liệu Aiven PostgreSQL cho bài test (Zero-SQLite)
+// setupIntegrationTestDB thiết lập cơ sở dữ liệu SQLite cô lập bằng t.TempDir() cho bài test
 func setupIntegrationTestDB(t *testing.T) func() {
-	if database.GetPostgresURI() == "" {
-		t.Skip("Bỏ qua integration test do chưa cấu hình AIVEN_PG_URI (Hệ thống Zero-SQLite, Zero-LibSQL)")
-		return func() {}
-	}
+	t.Helper()
+	tempDir := t.TempDir()
+	t.Setenv("DB_DRIVER", "sqlite")
+	t.Setenv("DATA_DIR", tempDir)
 
-	database.CloseDB()
-	_, err := database.InitDB()
-	if err != nil {
-		t.Skipf("Không thể kết nối Aiven PostgreSQL cho integration test: %v", err)
-		return func() {}
+	_ = database.CloseDB()
+	dbPath := filepath.Join(tempDir, "integration_test.db")
+	if _, err := database.InitDB(dbPath); err != nil {
+		t.Fatalf("Không thể khởi tạo SQLite cho integration test: %v", err)
 	}
 
 	return func() {
-		database.CloseDB()
+		_ = database.CloseDB()
 	}
 }
 

@@ -2312,7 +2312,7 @@
                 saveBtn.disabled = true;
                 saveBtn.innerHTML = selectedFile
                     ? '<span>⏳</span> <span>Đang tải tệp bộ cài lên...</span>'
-                    : '<span>⏳</span> <span>Đang lưu vào CSDL Aiven PostgreSQL...</span>';
+                    : '<span>⏳</span> <span>Đang lưu vào CSDL SQLite Cloud...</span>';
             }
 
             try {
@@ -2444,9 +2444,9 @@
             }
         }
 
-        // 5. Xoá ứng dụng khỏi kho và CSDL Aiven PostgreSQL
+        // 5. Xoá ứng dụng khỏi kho và CSDL SQLite Cloud
         async function confirmDeleteApp(appId, appName) {
-            const confirmMsg = `Bạn có chắc chắn muốn XÓA ứng dụng '${appName}' (${appId}) khỏi kho không?\n\nThao tác này sẽ xóa ứng dụng khỏi cơ sở dữ liệu Aiven PostgreSQL Cloud vĩnh viễn.`;
+            const confirmMsg = `Bạn có chắc chắn muốn XÓA ứng dụng '${appName}' (${appId}) khỏi kho không?\n\nThao tác này sẽ xóa ứng dụng khỏi cơ sở dữ liệu SQLite Cloud vĩnh viễn.`;
             if (!confirm(confirmMsg)) return;
 
             try {

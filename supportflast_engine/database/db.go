@@ -16,10 +16,11 @@ import (
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
+	_ "modernc.org/sqlite"
 )
 
-// DefaultDriverName driver mặc định là Aiven PostgreSQL
-const DefaultDriverName = "postgres"
+// DefaultDriverName driver mặc định là SQLite All-in-One
+const DefaultDriverName = "sqlite"
 
 // Hằng số tài khoản quản trị viên hệ thống khởi tạo chuẩn
 const (
@@ -78,8 +79,8 @@ var (
 )
 
 func init() {
-	// Mặc định và duy nhất toàn hệ thống là Aiven PostgreSQL (Zero-SQLite, Zero-LibSQL)
-	activeDriver.Store("postgres")
+	// Mặc định toàn hệ thống sử dụng SQLite All-in-One (/app/data/supportflast.db)
+	activeDriver.Store("sqlite")
 }
 
 // SchemaDDL danh sách câu lệnh DDL định nghĩa bảng và chỉ mục (INDEX)
@@ -332,6 +333,23 @@ type SystemRelease struct {
 
 // ResolveDBPath đã loại bỏ — hệ thống chỉ sử dụng Aiven PostgreSQL Cloud
 
+// ResolveDBPath phân giải đường dẫn tệp CSDL SQLite chính của hệ thống.
+func ResolveDBPath(customPath ...string) string {
+	if len(customPath) > 0 && strings.TrimSpace(customPath[0]) != "" {
+		return strings.TrimSpace(customPath[0])
+	}
+	if envPath := strings.TrimSpace(os.Getenv("SQLITE_DB_PATH")); envPath != "" {
+		return envPath
+	}
+	if envPath := strings.TrimSpace(os.Getenv("DB_PATH")); envPath != "" {
+		return envPath
+	}
+	if dataDir := strings.TrimSpace(os.Getenv("DATA_DIR")); dataDir != "" {
+		return filepath.Join(dataDir, "supportflast.db")
+	}
+	return filepath.Join("data", "supportflast.db")
+}
+
 // isMySQL kiểm tra xem driver hiện hành, kết nối db hoặc biến môi trường DB_DRIVER có phải là postgres hoặc mysql hay không (Lock-free)
 func isMySQL(db ...*sql.DB) bool {
 	if len(db) > 0 && db[0] != nil {
@@ -339,7 +357,7 @@ func isMySQL(db ...*sql.DB) bool {
 		if strings.Contains(driverType, "sqlite") {
 			return false
 		}
-		if strings.Contains(driverType, "mysql") || strings.Contains(driverType, "postgres") {
+		if strings.Contains(driverType, "mysql") || strings.Contains(driverType, "postgres") || strings.Contains(driverType, "pgcompat") || strings.Contains(driverType, "pq") {
 			return true
 		}
 	}
@@ -347,26 +365,42 @@ func isMySQL(db ...*sql.DB) bool {
 	return drv == "postgres" || drv == "mysql"
 }
 
-// IsPostgres kiểm tra xem driver hiện hành có phải là Aiven PostgreSQL hay không
+// IsPostgres kiểm tra xem driver hiện hành có phải là PostgreSQL hay không
 func IsPostgres(db ...*sql.DB) bool {
 	if len(db) > 0 && db[0] != nil {
 		driverType := strings.ToLower(fmt.Sprintf("%T", db[0].Driver()))
+		if strings.Contains(driverType, "sqlite") {
+			return false
+		}
 		if strings.Contains(driverType, "pgcompat") || strings.Contains(driverType, "pq") || strings.Contains(driverType, "postgres") {
 			return true
 		}
+		return false
 	}
-	drv := ActiveDriver()
-	return drv == "postgres" || drv == "postgresql" || drv == "aiven"
+	return ActiveDriver() == "postgres"
 }
 
-// ActiveDriver trả về loại cơ sở dữ liệu hiện hành (luôn là "postgres" - Zero-SQLite, Zero-LibSQL)
+// ActiveDriver trả về loại cơ sở dữ liệu hiện hành ("sqlite", "postgres", "mysql")
 func ActiveDriver() string {
-	return "postgres"
+	if v := activeDriver.Load(); v != nil {
+		if s, ok := v.(string); ok && strings.TrimSpace(s) != "" {
+			return s
+		}
+	}
+	envDrv := strings.ToLower(strings.TrimSpace(os.Getenv("DB_DRIVER")))
+	switch envDrv {
+	case "postgres", "postgresql", "aiven":
+		return "postgres"
+	case "mysql":
+		return "mysql"
+	default:
+		return DefaultDriverName
+	}
 }
 
 // GetActiveDriver là bí danh (alias) của ActiveDriver đảm bảo tương thích ngược
 func GetActiveDriver() string {
-	return "postgres"
+	return ActiveDriver()
 }
 
 // SetDBInstance gán con trỏ kết nối DB và cập nhật activeDriver phục vụ unit test và tích hợp
@@ -374,7 +408,30 @@ func SetDBInstance(db *sql.DB, driver ...string) {
 	dbMutex.Lock()
 	defer dbMutex.Unlock()
 	dbInstance = db
-	activeDriver.Store("postgres")
+	if len(driver) > 0 && strings.TrimSpace(driver[0]) != "" {
+		norm := strings.ToLower(strings.TrimSpace(driver[0]))
+		switch norm {
+		case "postgresql", "aiven":
+			norm = "postgres"
+		case "sqlite3":
+			norm = "sqlite"
+		}
+		activeDriver.Store(norm)
+		return
+	}
+	if db == nil {
+		activeDriver.Store("")
+		return
+	}
+	driverType := strings.ToLower(fmt.Sprintf("%T", db.Driver()))
+	switch {
+	case strings.Contains(driverType, "pgcompat") || strings.Contains(driverType, "pq") || strings.Contains(driverType, "postgres"):
+		activeDriver.Store("postgres")
+	case strings.Contains(driverType, "mysql"):
+		activeDriver.Store("mysql")
+	default:
+		activeDriver.Store("sqlite")
+	}
 }
 
 // EnsureSchema tự động thực thi DDL để tạo các bảng và index bắt buộc nếu chưa tồn tại
@@ -474,22 +531,76 @@ func EnsureAdminUser(db *sql.DB) error {
 	return nil
 }
 
-// InitDB khởi tạo kết nối cơ sở dữ liệu thread-safe (100% Aiven PostgreSQL Cloud Cluster)
-func InitDB(customPath ...string) (*sql.DB, error) {
-	db, err := InitPostgres()
-	if err != nil {
-		return nil, fmt.Errorf("kết nối Aiven PostgreSQL Cloud Cluster thất bại: %w (Hệ thống Zero-SQLite/Zero-LibSQL)", err)
+// InitSQLite khởi tạo kết nối SQLite All-in-One thread-safe với WAL mode và đồng bộ chống SQLITE_BUSY.
+func InitSQLite(customPath ...string) (*sql.DB, error) {
+	dbPath := ResolveDBPath(customPath...)
+	if err := os.MkdirAll(filepath.Dir(dbPath), 0755); err != nil {
+		return nil, fmt.Errorf("không thể tạo thư mục chứa SQLite '%s': %w", filepath.Dir(dbPath), err)
 	}
+
+	dsn := fmt.Sprintf("%s?_pragma=busy_timeout(5000)&_pragma=foreign_keys(ON)&_pragma=synchronous(NORMAL)", filepath.ToSlash(dbPath))
+	db, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, fmt.Errorf("lỗi mở SQLite tại '%s': %w", dbPath, err)
+	}
+
+	if err := db.Ping(); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("ping SQLite thất bại tại '%s': %w", dbPath, err)
+	}
+
+	_, _ = db.Exec("PRAGMA busy_timeout = 5000;")
+	_, _ = db.Exec("PRAGMA foreign_keys = ON;")
+	_, _ = db.Exec("PRAGMA synchronous = NORMAL;")
+
+	var activeMode string
+	if err := db.QueryRow("PRAGMA journal_mode = WAL;").Scan(&activeMode); err != nil || !strings.EqualFold(strings.TrimSpace(activeMode), "wal") {
+		if errTrunc := db.QueryRow("PRAGMA journal_mode = TRUNCATE;").Scan(&activeMode); errTrunc != nil {
+			_ = db.QueryRow("PRAGMA journal_mode = DELETE;").Scan(&activeMode)
+		}
+	}
+
+	db.SetMaxOpenConns(1)
+	db.SetMaxIdleConns(1)
+	db.SetConnMaxLifetime(30 * time.Minute)
+
 	dbMutex.Lock()
+	if dbInstance != nil && dbInstance != db {
+		_ = dbInstance.Close()
+	}
 	dbInstance = db
-	activeDriver.Store("postgres")
+	activeDriver.Store("sqlite")
 	dbMutex.Unlock()
 
-	// Tự động kiểm tra cấu trúc bảng và đảm bảo tài khoản Admin luôn sẵn sàng (Self-Healing)
-	_ = EnsureSchema(db)
-	_ = EnsureAdminUser(db)
+	if err := EnsureSchema(db); err != nil {
+		log.Printf("[ENGINE] [SQLITE] [WARN] EnsureSchema cảnh báo: %v", err)
+	}
+	if err := EnsureAdminUser(db); err != nil {
+		log.Printf("[ENGINE] [SQLITE] [WARN] EnsureAdminUser cảnh báo: %v", err)
+	}
 
+	log.Printf("[ENGINE] [SQLITE] ✔ Kết nối SQLite (%s) thành công tại '%s'", strings.ToUpper(strings.TrimSpace(activeMode)), dbPath)
 	return db, nil
+}
+
+// InitDB khởi tạo kết nối cơ sở dữ liệu thread-safe (mặc định SQLite All-in-One, tùy chọn PostgreSQL khi DB_DRIVER=postgres)
+func InitDB(customPath ...string) (*sql.DB, error) {
+	if len(customPath) > 0 && strings.TrimSpace(customPath[0]) != "" {
+		return InitSQLite(customPath[0])
+	}
+
+	envDriver := strings.ToLower(strings.TrimSpace(os.Getenv("DB_DRIVER")))
+	if envDriver == "postgres" || envDriver == "postgresql" || envDriver == "aiven" {
+		db, err := InitPostgres()
+		if err != nil {
+			return nil, fmt.Errorf("kết nối PostgreSQL thất bại: %w", err)
+		}
+		_ = EnsureSchema(db)
+		_ = EnsureAdminUser(db)
+		return db, nil
+	}
+
+	return InitSQLite()
 }
 
 // GetDB trả về con trỏ kết nối *sql.DB thread-safe cho các module khác truy cập.
@@ -502,7 +613,7 @@ func GetDB() *sql.DB {
 	}
 	dbMutex.RUnlock()
 
-	// Tự động khởi tạo kết nối dựa theo DB_DRIVER (SQLite hoặc PostgreSQL/SQLite)
+	// Tự động khởi tạo kết nối dựa theo DB_DRIVER (mặc định SQLite)
 	db, err := InitDB()
 	if err != nil {
 		log.Printf("[ENGINE] [DATABASE] [ERROR] Failed to auto-initialize DB in GetDB: %v", err)
@@ -511,9 +622,16 @@ func GetDB() *sql.DB {
 	return db
 }
 
-// CheckpointWAL không áp dụng cho Aiven PostgreSQL Cloud — giữ lại để tương thích API
+// CheckpointWAL thực thi checkpoint WAL đối với SQLite khi đang hoạt động ở chế độ SQLite
 func CheckpointWAL() error {
-	return nil
+	dbMutex.RLock()
+	db := dbInstance
+	dbMutex.RUnlock()
+	if db == nil || ActiveDriver() != "sqlite" {
+		return nil
+	}
+	_, err := db.Exec("PRAGMA wal_checkpoint(TRUNCATE);")
+	return err
 }
 
 // CloseDB đóng kết nối cơ sở dữ liệu an toàn khi tắt Engine
@@ -523,6 +641,9 @@ func CloseDB() error {
 
 	var lastErr error
 	if dbInstance != nil {
+		if ActiveDriver() == "sqlite" {
+			_, _ = dbInstance.Exec("PRAGMA wal_checkpoint(TRUNCATE);")
+		}
 		if err := dbInstance.Close(); err != nil {
 			lastErr = err
 		}
@@ -530,7 +651,7 @@ func CloseDB() error {
 	}
 	activeDriver.Store("")
 
-	// Đóng đồng thời instance PostgreSQL hoặc Aiven PostgreSQL nếu đang mở độc lập
+	// Đóng đồng thời instance PostgreSQL nếu đang mở độc lập
 	_ = ClosePostgres()
 	return lastErr
 }

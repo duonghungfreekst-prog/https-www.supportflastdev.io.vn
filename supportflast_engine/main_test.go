@@ -420,15 +420,14 @@ func Test10Subagents_OnDeviceDispatcherAndConcurrencyPool(t *testing.T) {
 }
 
 func TestHandleHealthCheck(t *testing.T) {
-	if database.GetPostgresURI() == "" {
-		t.Skip("Bỏ qua test do chưa cấu hình biến môi trường AIVEN_PG_URI (Hệ thống Zero-SQLite)")
-		return
-	}
+	tempDir := t.TempDir()
+	t.Setenv("DB_DRIVER", "sqlite")
+	t.Setenv("DATA_DIR", tempDir)
 
 	_ = database.CloseDB()
 	defer database.CloseDB()
 
-	db, err := database.InitDB()
+	db, err := database.InitDB(filepath.Join(tempDir, "health_test.db"))
 	if err != nil {
 		t.Fatalf("Không thể khởi tạo test DB: %v", err)
 	}
@@ -533,6 +532,7 @@ func TestHandleHealthCheck(t *testing.T) {
 }
 
 func TestHealthCheck_DegradedStatusCodes(t *testing.T) {
+	t.Setenv("DB_DRIVER", "postgres")
 	t.Setenv("AIVEN_PG_URI", "")
 	t.Setenv("DATABASE_URL", "")
 	t.Setenv("POSTGRES_URI", "")
@@ -566,17 +566,14 @@ func TestHealthCheck_DegradedStatusCodes(t *testing.T) {
 }
 
 func TestAllRoutesRegistrationNoPanic(t *testing.T) {
-	if database.GetPostgresURI() == "" {
-		t.Skip("Bỏ qua test do chưa cấu hình biến môi trường AIVEN_PG_URI (Hệ thống Zero-SQLite)")
-		return
-	}
 	tempDir := t.TempDir()
-	db, err := database.InitDB()
-	if err != nil {
-		t.Skipf("Init test DB: %v", err)
-		return
+	t.Setenv("DB_DRIVER", "sqlite")
+	t.Setenv("DATA_DIR", tempDir)
+	_ = database.CloseDB()
+	if _, err := database.InitDB(filepath.Join(tempDir, "routes_test.db")); err != nil {
+		t.Fatalf("Init test DB: %v", err)
 	}
-	defer db.Close()
+	defer database.CloseDB()
 
 	// Khởi tạo storageDB
 	sdbPath := filepath.Join(tempDir, "cloudpool_meta.db")

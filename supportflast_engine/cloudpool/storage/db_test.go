@@ -255,6 +255,9 @@ func TestRekeyDatabaseAndSettings(t *testing.T) {
 }
 
 func TestResolveDBPathAndMigratedDB(t *testing.T) {
+	t.Setenv("DATA_DIR", t.TempDir())
+	t.Setenv("CLOUDPOOL_DB_DRIVER", "sqlite")
+
 	resolved := ResolveDBPath()
 	if resolved == "" {
 		t.Fatalf("ResolveDBPath() returned empty string")
@@ -288,7 +291,7 @@ func TestResolveDBPathAndMigratedDB(t *testing.T) {
 		}
 
 		// Verify required tables exist
-		requiredTables := []string{"accounts", "users", "virtual_files", "file_chunks", "activity_logs", "login_sessions", "settings", "file_access_otps", "file_access_requests", "public_shares"}
+		requiredTables := []string{"accounts", "cloudpool_users", "virtual_files", "file_chunks", "activity_logs", "login_sessions", "settings", "file_access_otps", "file_access_requests", "public_shares"}
 		for _, tbl := range requiredTables {
 			var count int
 			err := db.db.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?", tbl).Scan(&count)

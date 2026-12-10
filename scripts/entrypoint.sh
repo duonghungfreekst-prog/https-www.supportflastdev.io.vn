@@ -25,24 +25,23 @@ echo "[ENTRYPOINT] Memory limits: GOMEMLIMIT=${GOMEMLIMIT} | GOGC=${GOGC}"
 
 # 3. Đảm bảo cấu trúc thư mục dữ liệu và phân quyền khả dụng
 DATA_DIR="${DATA_DIR:-/app/data}"
-STORAGE_DIR="${STORAGE_DIR:-/app/storage}"
+STORAGE_DIR="${STORAGE_DIR:-/app/data/storage}"
 JWT_KEYS_DIR="${JWT_KEYS_DIR:-${DATA_DIR}/keys}"
 
-mkdir -p "$DATA_DIR" "$STORAGE_DIR" "$JWT_KEYS_DIR" 2>/dev/null || true
+mkdir -p "$DATA_DIR" "$STORAGE_DIR" "${STORAGE_DIR}/packages" "$JWT_KEYS_DIR" 2>/dev/null || true
 
 echo "[ENTRYPOINT] System parameters: PORT=${PORT} | HOST=${HOST} | USER=$(id -un 2>/dev/null || echo appuser):$(id -gn 2>/dev/null || echo appgroup) (UID:$(id -u 2>/dev/null || echo 10001))"
 echo "[ENTRYPOINT] Directories: DATA_DIR=${DATA_DIR} | STORAGE_DIR=${STORAGE_DIR}"
 
-# 3.1. Đánh giá chiến lược lưu trữ & kiểm tra khả năng tự phục hồi (Zero-Downtime Resilience)
-DB_DRIVER="${DB_DRIVER:-tidb}"
+# 3.1. Chiến lược lưu trữ mặc định: SQLite All-in-One trên /app/data
+DB_DRIVER="${DB_DRIVER:-sqlite}"
 CLOUDPOOL_DB_DRIVER="${CLOUDPOOL_DB_DRIVER:-$DB_DRIVER}"
 echo "[ENTRYPOINT] Database drivers: DB_DRIVER=${DB_DRIVER} | CLOUDPOOL_DB_DRIVER=${CLOUDPOOL_DB_DRIVER}"
 
-if [ "$DB_DRIVER" = "tidb" ] || [ "$DB_DRIVER" = "mysql" ]; then
-    echo "[ENTRYPOINT] Primary Storage: TiDB Cloud Serverless (${TIDB_HOST:-gateway01.ap-southeast-1.prod.aws.tidbcloud.com}:${TIDB_PORT:-4000}/${TIDB_DATABASE:-supportflast})"
-    echo "[ENTRYPOINT] Resilience: Auto-fallback to embedded SQLite enabled if TiDB Cloud is unreachable"
+if [ "$DB_DRIVER" = "postgres" ] || [ "$DB_DRIVER" = "postgresql" ] || [ "$DB_DRIVER" = "aiven" ]; then
+    echo "[ENTRYPOINT] Primary Storage: External PostgreSQL"
 else
-    echo "[ENTRYPOINT] Primary Storage: Embedded SQLite (${DATA_DIR}/supportflast.db)"
+    echo "[ENTRYPOINT] Primary Storage: All-in-One SQLite (${DATA_DIR}/supportflast.db & ${DATA_DIR}/cloudpool_metadata.db)"
 fi
 
 # Kiểm tra tính sẵn sàng của file seed dữ liệu ban đầu
